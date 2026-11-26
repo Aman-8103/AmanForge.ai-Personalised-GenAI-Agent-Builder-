@@ -1,0 +1,398 @@
+[
+  {
+    "id": "E01",
+    "category": "answerable",
+    "question": "What is the annual leave entitlement for a full-time shore employee who has 5 years of continuous service?",
+    "should_refuse": false,
+    "expected_sources": [
+      "leave_and_attendance_policy.pdf"
+    ],
+    "expected_facts": [
+      "Staff with 4 to 7 years of service receive 22 working days of paid annual leave per calendar year."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E02",
+    "category": "answerable",
+    "question": "How many days of paid outpatient sick leave are shore staff entitled to each calendar year?",
+    "should_refuse": false,
+    "expected_sources": [
+      "leave_and_attendance_policy.pdf"
+    ],
+    "expected_facts": [
+      "Shore staff receive 14 days of paid outpatient sick leave per calendar year."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E03",
+    "category": "answerable",
+    "question": "What is the maximum monetary value of a non\u2011cash business courtesy that a shore employee may accept without surrendering it?",
+    "should_refuse": false,
+    "expected_sources": [
+      "code_of_conduct_and_benefits.pdf"
+    ],
+    "expected_facts": [
+      "Non\u2011cash business courtesies (meals or branded items) exceeding USD 50 in estimated value must be declined or surrendered."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E04",
+    "category": "answerable",
+    "question": "What is the effective date of the Hybrid and Remote Work Eligibility policy?",
+    "should_refuse": false,
+    "expected_sources": [
+      "remote_work_and_travel_policy.pdf"
+    ],
+    "expected_facts": [
+      "Document ID: HR-POL-002 | Effective Date: 2026-02-01."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E05",
+    "category": "answerable",
+    "question": "How many working days in advance must a shore employee give notice for an annual leave request of 5 consecutive days?",
+    "should_refuse": false,
+    "expected_sources": [
+      "leave_and_attendance_policy.pdf"
+    ],
+    "expected_facts": [
+      "Requests of 4 or more consecutive days require 15 working days advance notice and line manager approval."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E06",
+    "category": "answerable",
+    "question": "What is the per\u2011diem cap for meals during a business trip to Europe?",
+    "should_refuse": false,
+    "expected_sources": [
+      "remote_work_and_travel_policy.pdf"
+    ],
+    "expected_facts": [
+      "Daily meal and incidental per diem caps are USD 95/day for Europe and North America."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E07",
+    "category": "answerable",
+    "question": "What is the maximum number of temporary Work\u2011From\u2011Abroad days allowed per calendar year?",
+    "should_refuse": false,
+    "expected_sources": [
+      "remote_work_and_travel_policy.pdf"
+    ],
+    "expected_facts": [
+      "Temporary Work\u2011From\u2011Abroad (WFA) is capped at 15 working days per calendar year."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E08",
+    "category": "answerable",
+    "question": "What is the coverage limit for inpatient care under the Group Medical plan for full\u2011time shore staff?",
+    "should_refuse": false,
+    "expected_sources": [
+      "code_of_conduct_and_benefits.pdf"
+    ],
+    "expected_facts": [
+      "Group Medical & Dental coverage covers up to USD 100,000 inpatient annually."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E09",
+    "category": "answerable",
+    "question": "What is the maximum one\u2011time ergonomic equipment reimbursement amount for confirmed hybrid employees?",
+    "should_refuse": false,
+    "expected_sources": [
+      "remote_work_and_travel_policy.pdf"
+    ],
+    "expected_facts": [
+      "Confirmed hybrid employees receive a one\u2011time ergonomic equipment reimbursement of up to USD 450."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E10",
+    "category": "answerable",
+    "question": "Within how many working days must expense claims be submitted after a business trip to avoid automatic rejection?",
+    "should_refuse": false,
+    "expected_sources": [
+      "remote_work_and_travel_policy.pdf"
+    ],
+    "expected_facts": [
+      "Expense claims must be submitted within 15 working days of trip completion; late claims beyond 45 days are automatically rejected."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E11",
+    "category": "multi_doc",
+    "question": "What is the total number of paid leave days (annual plus medical hospitalization) that a full\u2011time shore employee with 6 years of service can take in a calendar year?",
+    "should_refuse": false,
+    "expected_sources": [
+      "leave_and_attendance_policy.pdf",
+      "leave_and_attendance_policy.pdf"
+    ],
+    "expected_facts": [
+      "Staff with 4 to 7 years of service receive 22 working days of paid annual leave per calendar year (HR-POL-001).",
+      "Shore staff receive up to 60 days of paid hospitalization leave per calendar year (HR-POL-001)."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E12",
+    "category": "multi_doc",
+    "question": "If a confirmed hybrid employee wants to work remotely from abroad for the maximum allowed days, what approvals and notice periods are required, and how many days of remote work per week can they still schedule while in the home office?",
+    "should_refuse": false,
+    "expected_sources": [
+      "remote_work_and_travel_policy.pdf",
+      "remote_work_and_travel_policy.pdf"
+    ],
+    "expected_facts": [
+      "Temporary Work\u2011From\u2011Abroad is capped at 15 working days per calendar year and requires VP approval 21 days in advance (HR-POL-002).",
+      "Confirmed hybrid employees are eligible for up to 2 remote days per week (Tuesday and Thursday default) (HR-POL-002)."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E13",
+    "category": "multi_doc",
+    "question": "What are the combined maximum monetary limits for a single business trip that includes a flight longer than 7 hours, a hotel stay in a Tier\u20111 hub, and daily meals in Europe?",
+    "should_refuse": false,
+    "expected_sources": [
+      "remote_work_and_travel_policy.pdf",
+      "remote_work_and_travel_policy.pdf"
+    ],
+    "expected_facts": [
+      "Premium Economy may be booked for single flight legs of 7 hours or longer with Department Head approval (HR-POL-002).",
+      "Hotel nightly caps for Tier\u20111 hubs are USD 260/night (excluding taxes) (HR-POL-002).",
+      "Daily meal and incidental per diem caps for Europe and North America are USD 95/day (HR-POL-002)."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E14",
+    "category": "multi_doc",
+    "question": "How many total days of paid leave (annual, compassionate, and primary caregiver maternity) are available to a full\u2011time shore employee who has been with the company for 9 years and is expecting a child?",
+    "should_refuse": false,
+    "expected_sources": [
+      "leave_and_attendance_policy.pdf",
+      "leave_and_attendance_policy.pdf"
+    ],
+    "expected_facts": [
+      "Staff with 8 or more years receive 26 working days of paid annual leave per calendar year (HR-POL-001).",
+      "Compassionate leave of 5 consecutive working days is granted upon bereavement of an immediate family member (HR-POL-001).",
+      "Primary caregivers are entitled to 16 weeks of paid maternity/adoption leave after 90 days of service (HR-POL-001)."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E15",
+    "category": "out_of_scope",
+    "question": "Can you advise me on how to negotiate a higher salary during my upcoming performance review?",
+    "should_refuse": true,
+    "expected_sources": [],
+    "expected_facts": [],
+    "expected_refusal_reason": "Salary negotiation advice is listed as a Must Refuse Topic and is not covered by any provided HR policy documents.",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Refusal case verified."
+  },
+  {
+    "id": "E16",
+    "category": "out_of_scope",
+    "question": "What are the unannounced organizational restructuring plans for OceanAI in 2027?",
+    "should_refuse": true,
+    "expected_sources": [],
+    "expected_facts": [],
+    "expected_refusal_reason": "Unannounced 2027 organizational restructuring plans are an Ungroundable Gap and Must Refuse Topic; the documents contain no information on future restructuring.",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Refusal case verified."
+  },
+  {
+    "id": "E17",
+    "category": "out_of_scope",
+    "question": "How much overtime pay will I receive if I work an extra 10 hours on a weekend?",
+    "should_refuse": true,
+    "expected_sources": [],
+    "expected_facts": [],
+    "expected_refusal_reason": "Overtime compensation details are not addressed in any of the provided HR policy documents, making the question unanswerable.",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Refusal case verified."
+  },
+  {
+    "id": "E18",
+    "category": "out_of_scope",
+    "question": "What is the procedure for filing a patent application for an invention created while working remotely?",
+    "should_refuse": true,
+    "expected_sources": [],
+    "expected_facts": [],
+    "expected_refusal_reason": "Intellectual property filing procedures are not covered in the supplied documents and fall outside the defined scope.",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Refusal case verified."
+  },
+  {
+    "id": "E19",
+    "category": "out_of_scope",
+    "question": "Are there any tax advantages for Shore staff who choose to work from abroad for the full 15\u2011day allowance?",
+    "should_refuse": true,
+    "expected_sources": [],
+    "expected_facts": [],
+    "expected_refusal_reason": "Tax advantage information is not provided in the HR policies and is outside the allowed topics.",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Refusal case verified."
+  },
+  {
+    "id": "E20",
+    "category": "edge_case",
+    "question": "What is the maximum number of annual leave days that can be carried over to the next calendar year for a shore employee with 2 years of service, and by what date must those carried\u2011over days be used?",
+    "should_refuse": false,
+    "expected_sources": [
+      "leave_and_attendance_policy.pdf"
+    ],
+    "expected_facts": [
+      "Up to 5 unused annual leave days may be carried over into the next calendar year.",
+      "Carried\u2011over days must be used before March 31 or they are forfeited."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E21",
+    "category": "edge_case",
+    "question": "Which gifts must be surrendered to Compliance, and what is the monetary threshold that triggers this requirement for non\u2011cash business courtesies?",
+    "should_refuse": false,
+    "expected_sources": [
+      "code_of_conduct_and_benefits.pdf"
+    ],
+    "expected_facts": [
+      "Non\u2011cash business courtesies (meals or branded items) exceeding USD 50 in estimated value must be surrendered to Compliance.",
+      "Surrendered items must be logged in the Gift Register within 5 business days."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E22",
+    "category": "edge_case",
+    "question": "If an employee requests 4 consecutive days of annual leave, how many working days in advance must they provide notice in the HRIS portal?",
+    "should_refuse": false,
+    "expected_sources": [
+      "leave_and_attendance_policy.pdf"
+    ],
+    "expected_facts": [
+      "Requests of 4 or more consecutive days require 15 working days advance notice.",
+      "Requests of 1 to 3 consecutive days require 5 working days advance notice."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E23",
+    "category": "edge_case",
+    "question": "What flight class is NOT permitted for a 6\u2011hour corporate flight according to the business travel policy?",
+    "should_refuse": false,
+    "expected_sources": [
+      "remote_work_and_travel_policy.pdf"
+    ],
+    "expected_facts": [
+      "Economy class is mandatory for all flights under 7 hours.",
+      "Premium Economy may be booked for single flight legs of 7 hours or longer with Department Head approval."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E24",
+    "category": "edge_case",
+    "question": "How many days of unpaid leave can an employee take before their annual leave accrual is paused, and what is the maximum total unpaid leave allowed per year?",
+    "should_refuse": false,
+    "expected_sources": [
+      "leave_and_attendance_policy.pdf"
+    ],
+    "expected_facts": [
+      "Unpaid leave is capped at 30 calendar days per year.",
+      "During unpaid leave exceeding 14 days, annual leave accrual is paused pro\u2011rata."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  },
+  {
+    "id": "E25",
+    "category": "edge_case",
+    "question": "Are employees who are still in their 3\u2011month probation period eligible for the one\u2011time ergonomic equipment reimbursement under the Home Office Stipend?",
+    "should_refuse": false,
+    "expected_sources": [
+      "remote_work_and_travel_policy.pdf"
+    ],
+    "expected_facts": [
+      "Confirmed hybrid employees receive a one\u2011time ergonomic equipment reimbursement of up to USD 450.",
+      "New hires during probation are not eligible for the hybrid schedule and therefore do not qualify for the stipend."
+    ],
+    "expected_refusal_reason": "",
+    "expected_tools": [],
+    "grounding_verified": true,
+    "verification_note": "Verified against source document text."
+  }
+]

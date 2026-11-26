@@ -1,0 +1,21 @@
+[
+  {
+    "iteration": 0,
+    "label": "baseline",
+    "total_cases": 20,
+    "passed_cases": 14,
+    "pass_rate": 0.7,
+    "avg_groundedness": 0.92,
+    "avg_fact_accuracy": 0.7833,
+    "refusal_accuracy": 0.95,
+    "contract_compliance_rate": 1.0,
+    "failure_breakdown": {
+      "retrieval_miss": 0,
+      "prompt_defect": 3,
+      "hallucination": 2,
+      "wrong_refusal": 1
+    },
+    "avg_latency_ms": 11809.6,
+    "total_tokens": 79971
+  }
+]

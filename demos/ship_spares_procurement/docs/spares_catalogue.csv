@@ -1,0 +1,17 @@
+part_id,part_name,system_category,vessel_class,supplier_code,unit_price_usd,stock_qty,lead_time_days,hazardous,weight_kg
+SP-101,Main Engine Fuel Injector Valve,Propulsion,Panamax Bulk,NORDIC,1450.00,12,7,no,4.2
+SP-102,Turbocharger Nozzle Ring T-40,Propulsion,VLCC Tanker,PACIFIC,3800.00,3,14,no,18.5
+SP-103,Cylinder Liner O-Ring Kit,Propulsion,Panamax Bulk,NORDIC,220.00,45,3,no,1.1
+SP-104,Auxiliary Generator AVR Module,Electrical,Container 8000TEU,PACIFIC,980.00,6,10,no,2.4
+SP-105,Bilge Oily Water Separator Filter,Environmental,All Classes,NORDIC,310.00,28,4,no,6.0
+SP-106,Ballast Pump Mechanical Seal,Pumps,VLCC Tanker,PACIFIC,640.00,9,8,no,3.3
+SP-107,Hydraulic Steering Solenoid Valve,Deck Machinery,Container 8000TEU,NORDIC,790.00,0,18,no,5.0
+SP-108,Emergency Fire Pump Impeller,Safety,All Classes,NORDIC,1120.00,4,6,no,9.8
+SP-109,Refrigeration Compressor Shaft Seal,HVAC,Container 8000TEU,PACIFIC,415.00,15,5,no,1.8
+SP-110,CO2 Fire Suppression Release Cartridge,Safety,All Classes,PACIFIC,530.00,10,12,yes,3.5
+SP-111,Stern Tube Aft Seal Assembly,Propulsion,VLCC Tanker,NORDIC,5400.00,2,21,no,42.0
+SP-112,Radar Magnetron X-Band 25kW,Navigation,All Classes,PACIFIC,2150.00,5,9,no,4.7
+SP-113,Freshwater Generator Plate Pack (10pc),Auxiliary,Panamax Bulk,NORDIC,1680.00,7,11,no,24.0
+SP-114,Lithium Emergency Beacon Battery Pack,Safety,All Classes,PACIFIC,295.00,20,7,yes,1.5
+SP-115,Bow Thruster Pitch Feedback Sensor,Navigation,Container 8000TEU,NORDIC,860.00,3,15,no,2.1
+SP-116,Lube Oil Purifier Bowl Disc Set,Propulsion,Panamax Bulk,PACIFIC,1290.00,8,10,no,14.2

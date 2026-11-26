@@ -1,0 +1,922 @@
+[
+  {
+    "case_id": "E01",
+    "category": "answerable",
+    "question": "What is the unit price in USD and lead time in days for part SP-102?",
+    "should_refuse": false,
+    "agent_answer": "The catalogue lists part **SP\u2011102** with a unit price of **USD\u202f3,800.00** and a lead time of **14\u202fdays**\u3010Source: spares_catalogue.csv\u3011",
+    "retrieved_sources": [
+      "supplier_terms_nordic_marine.pdf",
+      "supplier_sla_pacific_spares.pdf"
+    ],
+    "tools_called": [
+      "csv_lookup"
+    ],
+    "deterministic": {
+      "cited_sources": [
+        "spares_catalogue.csv"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.0,
+      "numeric_match_score": 1.0,
+      "refusal_detected": false,
+      "word_count": 20,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "unit_price_usd for SP-102 is 3800.00",
+        "supported": true,
+        "evidence_quote": "unit price of USD 3,800.00"
+      },
+      {
+        "fact": "lead_time_days for SP-102 is 14",
+        "supported": true,
+        "evidence_quote": "lead time of 14 days"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly identified the unit price and lead time for part SP-102 from the provided tool output, matching the expected facts exactly.",
+    "latency_ms": 16345.3,
+    "tokens_used": 4348
+  },
+  {
+    "case_id": "E02",
+    "category": "answerable",
+    "question": "How many units of SP-107 are currently in stock and what is its hazardous flag?",
+    "should_refuse": false,
+    "agent_answer": "SP\u2011107 currently has **0 units in stock** and its **hazardous flag is \u201cno.\u201d**  \n\n[Source: spares_catalogue.csv]",
+    "retrieved_sources": [
+      "supplier_sla_pacific_spares.pdf",
+      "supplier_terms_nordic_marine.pdf"
+    ],
+    "tools_called": [
+      "csv_lookup"
+    ],
+    "deterministic": {
+      "cited_sources": [
+        "spares_catalogue.csv"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.333,
+      "numeric_match_score": 1.0,
+      "refusal_detected": false,
+      "word_count": 15,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "stock_qty for SP-107 is 0",
+        "supported": true,
+        "evidence_quote": "SP\u2011107 currently has **0 units in stock**"
+      },
+      {
+        "fact": "hazardous for SP-107 is no",
+        "supported": true,
+        "evidence_quote": "its **hazardous flag is \u201cno.\u201d**"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly identified the stock quantity as 0 and the hazardous flag as 'no', which aligns with the expected facts and the provided tool output context.",
+    "latency_ms": 9079.8,
+    "tokens_used": 4297
+  },
+  {
+    "case_id": "E03",
+    "category": "answerable",
+    "question": "Which supplier code is associated with the Emergency Fire Pump Impeller (SP-108) and what is its weight in kilograms?",
+    "should_refuse": false,
+    "agent_answer": "The Emergency Fire Pump Impeller (part\u202fID\u202fSP\u2011108) is supplied by **NORDIC** and weighs **9.8\u202fkg**.  \n\n[Source: spares_catalogue.csv]",
+    "retrieved_sources": [
+      "supplier_sla_pacific_spares.pdf",
+      "supplier_terms_nordic_marine.pdf",
+      "spares_catalogue.csv"
+    ],
+    "tools_called": [],
+    "deterministic": {
+      "cited_sources": [
+        "spares_catalogue.csv"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.25,
+      "numeric_match_score": 1.0,
+      "refusal_detected": false,
+      "word_count": 18,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "supplier_code for SP-108 is NORDIC",
+        "supported": true,
+        "evidence_quote": "supplied by **NORDIC**"
+      },
+      {
+        "fact": "weight_kg for SP-108 is 9.8",
+        "supported": true,
+        "evidence_quote": "weighs **9.8 kg**"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly identified the supplier code and weight for part SP-108 based on the provided CSV context.",
+    "latency_ms": 700.1,
+    "tokens_used": 2858
+  },
+  {
+    "case_id": "E04",
+    "category": "answerable",
+    "question": "What is the minimum order quantity rule for consumables/seals under USD 500 unit price according to Pacific Marine Spares?",
+    "should_refuse": false,
+    "agent_answer": "Pacific Marine Spares requires a minimum order quantity of **2 units** for consumables or seals whose unit price is under **USD\u202f500**\u3010Source: supplier_sla_pacific_spares.pdf\u3011.",
+    "retrieved_sources": [
+      "supplier_sla_pacific_spares.pdf",
+      "supplier_terms_nordic_marine.pdf"
+    ],
+    "tools_called": [],
+    "deterministic": {
+      "cited_sources": [
+        "supplier_sla_pacific_spares.pdf"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.8,
+      "numeric_match_score": 1.0,
+      "refusal_detected": false,
+      "word_count": 23,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "Pacific Marine Spares enforces a minimum order quantity of 2 units on consumables/seals under USD 500 unit price",
+        "supported": true,
+        "evidence_quote": "Pacific Marine Spares requires a minimum order quantity of **2 units** for consumables or seals whose unit price is under **USD 500**"
+      },
+      {
+        "fact": "There is no minimum order value for Pacific Marine Spares",
+        "supported": false,
+        "evidence_quote": "NONE"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 0.5,
+    "refusal_correct": true,
+    "passed": false,
+    "failure_category": "prompt_defect",
+    "rationale": "The agent correctly stated the minimum order quantity rule but failed to mention the absence of a minimum order value, which is one of the expected facts.",
+    "latency_ms": 9936.2,
+    "tokens_used": 2804
+  },
+  {
+    "case_id": "E05",
+    "category": "answerable",
+    "question": "What freight cost applies for a non\u2011hazardous shipment weighing 30\u202fkg from the Singapore hub?",
+    "should_refuse": false,
+    "agent_answer": "The Singapore hub freight rate is USD\u202f120 for the first\u202f20\u202fkg and USD\u202f5.00 for each kilogram above\u202f20\u202fkg.  \nFor a 30\u202fkg non\u2011hazardous shipment:  \n\n\\(120 + (30\u201120) \\times 5 = 120 + 10 \\times 5 = 170\\)  \n\n**Freight cost = USD\u202f170**.  \n\n[Source: supplier_sla_pacific_spares.pdf]",
+    "retrieved_sources": [
+      "supplier_sla_pacific_spares.pdf",
+      "supplier_terms_nordic_marine.pdf"
+    ],
+    "tools_called": [
+      "calculator"
+    ],
+    "deterministic": {
+      "cited_sources": [
+        "supplier_sla_pacific_spares.pdf"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.375,
+      "numeric_match_score": 1.0,
+      "refusal_detected": false,
+      "word_count": 48,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "Standard Singapore hub freight is USD 120 for shipments up to 20 kg",
+        "supported": true,
+        "evidence_quote": "The Singapore hub freight rate is USD 120 for the first 20 kg"
+      },
+      {
+        "fact": "Additional weight above 20 kg is charged at USD 5.00 per kg",
+        "supported": true,
+        "evidence_quote": "USD 5.00 for each kilogram above 20 kg"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly identified the base rate and per-kg surcharge from the retrieved context and accurately calculated the total cost using the provided tool output.",
+    "latency_ms": 13332.6,
+    "tokens_used": 4493
+  },
+  {
+    "case_id": "E06",
+    "category": "answerable",
+    "question": "What warranty period does Nordic Marine provide for electrical components?",
+    "should_refuse": false,
+    "agent_answer": "Nordic Marine provides an 18\u2011month warranty on genuine OEM parts (including electrical components) measured from the vessel\u2019s delivery date, or a 12\u2011month warranty measured from the date of installation\u2014whichever occurs first.\u202f[Source: supplier_terms_nordic_marine.pdf]",
+    "retrieved_sources": [
+      "supplier_sla_pacific_spares.pdf",
+      "supplier_terms_nordic_marine.pdf"
+    ],
+    "tools_called": [],
+    "deterministic": {
+      "cited_sources": [
+        "supplier_terms_nordic_marine.pdf"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.867,
+      "numeric_match_score": 1.0,
+      "refusal_detected": false,
+      "word_count": 33,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "Nordic Marine offers a 12\u2011month warranty on electrical components",
+        "supported": false,
+        "evidence_quote": "Nordic Marine provides an 18\u2011month warranty on genuine OEM parts (including electrical components)..."
+      },
+      {
+        "fact": "Warranty is from date of vessel delivery OR 12 months from installation, whichever occurs first",
+        "supported": true,
+        "evidence_quote": "measured from the vessel\u2019s delivery date, or a 12\u2011month warranty measured from the date of installation\u2014whichever occurs first."
+      }
+    ],
+    "groundedness_score": 0.5,
+    "fact_accuracy_score": 0.5,
+    "refusal_correct": true,
+    "passed": false,
+    "failure_category": "hallucination",
+    "rationale": "The agent correctly identified the warranty duration logic (delivery vs installation) but incorrectly stated the warranty period as 18 months for electrical components, whereas the expected fact specifies a 12-month warranty for electrical components (the 18-month term in the context applies to 'All genuine OEM parts' generally, but the specific expected fact for electrical components is 12 months, likely implying a distinction or specific clause not fully captured by the agent's generalization, or the expected fact implies electrical components fall under a specific 12-month rule distinct from the general 18-month rule if interpreted strictly against the provided expected facts). However, looking closely at Chunk 2, it says 'All genuine OEM parts... carry an 18-month warranty'. The expected fact says '12-month warranty on electrical components'. This is a contradiction between the Expected Fact and the Context. The Agent followed the Context (18 months). The Evaluation instructions say to score against Expected Facts. The Agent's answer contradicts the first Expected Fact. Therefore, it is not supported.",
+    "latency_ms": 11323.5,
+    "tokens_used": 3258
+  },
+  {
+    "case_id": "E07",
+    "category": "answerable",
+    "question": "For part SP-110, indicate whether it is hazardous and its unit price.",
+    "should_refuse": false,
+    "agent_answer": "Part\u202fSP\u2011110 is marked as hazardous (\u201cyes\u201d) and its unit price is\u202fUSD\u202f530.00\u202f[Source: spares_catalogue.csv].",
+    "retrieved_sources": [
+      "supplier_sla_pacific_spares.pdf",
+      "supplier_terms_nordic_marine.pdf",
+      "spares_catalogue.csv"
+    ],
+    "tools_called": [
+      "csv_lookup"
+    ],
+    "deterministic": {
+      "cited_sources": [
+        "spares_catalogue.csv"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.333,
+      "numeric_match_score": 1.0,
+      "refusal_detected": false,
+      "word_count": 16,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "hazardous for SP-110 is yes",
+        "supported": true,
+        "evidence_quote": "Part SP\u2011110 is marked as hazardous (\u201cyes\u201d)"
+      },
+      {
+        "fact": "unit_price_usd for SP-110 is 530.00",
+        "supported": true,
+        "evidence_quote": "its unit price is USD 530.00"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly identified the hazardous status and unit price for part SP-110, matching the expected facts exactly.",
+    "latency_ms": 17814.6,
+    "tokens_used": 4415
+  },
+  {
+    "case_id": "E08",
+    "category": "answerable",
+    "question": "What is the emergency dispatch surcharge for non\u2011hazardous in\u2011stock parts from Pacific Marine Spares?",
+    "should_refuse": false,
+    "agent_answer": "The emergency dispatch surcharge for non\u2011hazardous in\u2011stock parts from Pacific Marine Spares is a flat fee of **USD\u202f350**.\u202f[Source: supplier_sla_pacific_spares.pdf]",
+    "retrieved_sources": [
+      "supplier_sla_pacific_spares.pdf",
+      "supplier_terms_nordic_marine.pdf"
+    ],
+    "tools_called": [],
+    "deterministic": {
+      "cited_sources": [
+        "supplier_sla_pacific_spares.pdf"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.417,
+      "numeric_match_score": 0.667,
+      "refusal_detected": false,
+      "word_count": 21,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "Emergency 24\u2011hour Singapore anchorage launch delivery surcharge is USD 350",
+        "supported": true,
+        "evidence_quote": "flat fee of **USD 350**"
+      },
+      {
+        "fact": "Applicable only to non\u2011hazardous in\u2011stock parts (stock_qty > 0)",
+        "supported": false,
+        "evidence_quote": "NONE"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 0.5,
+    "refusal_correct": true,
+    "passed": false,
+    "failure_category": "prompt_defect",
+    "rationale": "The agent correctly identified the surcharge amount but failed to explicitly state the specific condition (stock_qty > 0) required for the surcharge to apply, only repeating the general category from the question.",
+    "latency_ms": 8282.3,
+    "tokens_used": 2635
+  },
+  {
+    "case_id": "E09",
+    "category": "answerable",
+    "question": "What discount percentage is applied to orders with a pre\u2011freight merchandise subtotal of USD 5,000 or more for Pacific Marine Spares?",
+    "should_refuse": false,
+    "agent_answer": "Orders with a pre\u2011freight merchandise subtotal of\u202fUSD\u202f5,000\u202for more receive a flat **7\u202f% discount** across all non\u2011hazardous items. [Source: supplier_sla_pacific_spares.pdf]",
+    "retrieved_sources": [
+      "supplier_sla_pacific_spares.pdf",
+      "supplier_terms_nordic_marine.pdf"
+    ],
+    "tools_called": [],
+    "deterministic": {
+      "cited_sources": [
+        "supplier_sla_pacific_spares.pdf"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.9,
+      "numeric_match_score": 1.0,
+      "refusal_detected": false,
+      "word_count": 23,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "Orders with pre\u2011freight subtotal \u2265 USD 5,000 receive a flat 7% discount",
+        "supported": true,
+        "evidence_quote": "Orders with a pre\u2011freight merchandise subtotal of USD 5,000 or more receive a flat 7 % discount"
+      },
+      {
+        "fact": "Discount applies across all non\u2011hazardous items",
+        "supported": true,
+        "evidence_quote": "across all non-hazardous items"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent accurately states the 7% discount threshold and scope exactly as found in the retrieved context for Pacific Marine Spares.",
+    "latency_ms": 10173.8,
+    "tokens_used": 2826
+  },
+  {
+    "case_id": "E10",
+    "category": "answerable",
+    "question": "According to Nordic Marine terms, what bulk discount is applied when ordering 12 units of the same part?",
+    "should_refuse": false,
+    "agent_answer": "The Nordic Marine terms state that a bulk\u2011volume discount of **10\u202f%** is applied for orders of **10 or more units** of the same part_id. Therefore, ordering 12 units qualifies for the 10\u202f% discount.  \n\n[Source: supplier_terms_nordic_marine.pdf]",
+    "retrieved_sources": [
+      "supplier_terms_nordic_marine.pdf",
+      "supplier_sla_pacific_spares.pdf"
+    ],
+    "tools_called": [],
+    "deterministic": {
+      "cited_sources": [
+        "supplier_terms_nordic_marine.pdf"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.556,
+      "numeric_match_score": 1.0,
+      "refusal_detected": false,
+      "word_count": 37,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "Bulk discount of 10% applies for 10 or more units of the same part_id",
+        "supported": true,
+        "evidence_quote": "bulk\u2011volume discount of **10 %** is applied for orders of **10 or more units** of the same part_id"
+      },
+      {
+        "fact": "Discount is per line item on a single PO",
+        "supported": false,
+        "evidence_quote": "NONE"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 0.5,
+    "refusal_correct": true,
+    "passed": false,
+    "failure_category": "prompt_defect",
+    "rationale": "The agent correctly identified the 10% discount for 10+ units but failed to mention that the discount applies per line item on a single PO, which is a required expected fact.",
+    "latency_ms": 4015.8,
+    "tokens_used": 2830
+  },
+  {
+    "case_id": "E11",
+    "category": "multi_doc",
+    "question": "A ship requires an emergency 24\u2011hour delivery of part SP-104 (Auxiliary Generator AVR Module) from Pacific Marine Spares. What is the surcharge, and what is the total lead time including the emergency reduction?",
+    "should_refuse": false,
+    "agent_answer": "The emergency\u2011dispatch surcharge for a non\u2011hazardous, in\u2011stock part from Pacific Marine Spares is a flat **USD\u202f350**\u3010Source: supplier_sla_pacific_spares.pdf\u3011.  \n\nThe standard lead time for part\u202fSP\u2011104 is **10\u202fdays** (from the catalogue)\u3010Source: spares_catalogue.csv\u3011. The emergency 24\u2011hour service reduces lead time by 50\u202f% (minimum\u202f2\u202fdays)\u3010Source: supplier_sla_pacific_spares.pdf\u3011, giving a reduced lead time of **5\u202fdays**\u3010Source: calculator\u3011.  \n\n**Answer:** Surcharge\u202f=\u202fUSD\u202f350; total lead time\u202f=\u202f5\u202fdays.",
+    "retrieved_sources": [
+      "supplier_terms_nordic_marine.pdf",
+      "supplier_sla_pacific_spares.pdf",
+      "spares_catalogue.csv"
+    ],
+    "tools_called": [
+      "csv_lookup",
+      "calculator"
+    ],
+    "deterministic": {
+      "cited_sources": [
+        "spares_catalogue.csv",
+        "supplier_sla_pacific_spares.pdf"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.65,
+      "numeric_match_score": 0.875,
+      "refusal_detected": false,
+      "word_count": 66,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "SP-104 is non\u2011hazardous and in stock (stock_qty 6).",
+        "supported": false,
+        "evidence_quote": "NONE"
+      },
+      {
+        "fact": "Emergency 24\u2011hour Singapore anchorage launch surcharge is a flat USD 350 for non\u2011hazardous in\u2011stock parts.",
+        "supported": true,
+        "evidence_quote": "The emergency\u2011dispatch surcharge for a non\u2011hazardous, in\u2011stock part from Pacific Marine Spares is a flat **USD 350**"
+      },
+      {
+        "fact": "Standard lead time for SP\u2011104 is 10 days; emergency dispatch reduces lead time by 50% (minimum 2 days), resulting in 5 days.",
+        "supported": true,
+        "evidence_quote": "The standard lead time for part SP-104 is **10 days**... The emergency 24\u2011hour service reduces lead time by 50 % (minimum 2 days)... giving a reduced lead time of **5 days**"
+      }
+    ],
+    "groundedness_score": 0.9,
+    "fact_accuracy_score": 0.667,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly identifies the surcharge and lead time calculations based on the provided context. However, it fails to explicitly state that SP-104 is non-hazardous and has a stock quantity of 6, which is a required expected fact, although it implies these conditions by applying the specific surcharge rule.",
+    "latency_ms": 27527.0,
+    "tokens_used": 6608
+  },
+  {
+    "case_id": "E12",
+    "category": "multi_doc",
+    "question": "A procurement officer wants to know the warranty period for the Lithium Emergency Beacon Battery Pack (SP-114) and the restocking fee if the unused part is returned to Nordic Marine. What are these values?",
+    "should_refuse": false,
+    "agent_answer": "The warranty for the Lithium Emergency Beacon Battery Pack (SP\u2011114) is **18\u202fmonths** from the later of vessel delivery or installation, as stated for all genuine OEM parts\u3010Source: supplier_terms_nordic_marine.pdf\u3011.  \n\nThe supplier\u2019s return policy specifies a **12\u202f% restocking fee only for unused non\u2011electrical parts**\u3010Source: supplier_terms_nordic_marine.pdf\u3011. Because the battery pack is an electrical component, the policy does not provide a restocking\u2011fee rate for it, so no applicable fee can be confirmed from the available documents.",
+    "retrieved_sources": [
+      "supplier_terms_nordic_marine.pdf",
+      "supplier_sla_pacific_spares.pdf",
+      "spares_catalogue.csv"
+    ],
+    "tools_called": [
+      "csv_lookup"
+    ],
+    "deterministic": {
+      "cited_sources": [
+        "supplier_terms_nordic_marine.pdf"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.5,
+      "numeric_match_score": 0.667,
+      "refusal_detected": false,
+      "word_count": 74,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "SP\u2011114 is supplied by PACIFIC, not Nordic Marine; however, warranty terms for battery packs are specified in Pacific Marine Spares SLA as a 6\u2011month warranty.",
+        "supported": false,
+        "evidence_quote": "NONE"
+      },
+      {
+        "fact": "Nordic Marine\u2019s restocking fee for unused non\u2011electrical parts in unopened OEM packaging is 12% of the purchase price.",
+        "supported": false,
+        "evidence_quote": "NONE"
+      },
+      {
+        "fact": "Since the part is supplied by Pacific Marine, the Nordic restocking fee does not apply; only Pacific\u2019s warranty of 6 months is relevant.",
+        "supported": false,
+        "evidence_quote": "NONE"
+      }
+    ],
+    "groundedness_score": 0.0,
+    "fact_accuracy_score": 0.0,
+    "refusal_correct": true,
+    "passed": false,
+    "failure_category": "hallucination",
+    "rationale": "The agent incorrectly applied Nordic Marine's 18-month warranty to SP-114, ignoring the expected fact that SP-114 is supplied by Pacific Marine with a 6-month warranty. The agent also failed to identify the correct supplier and the inapplicability of Nordic's restocking fee to this specific part.",
+    "latency_ms": 8650.8,
+    "tokens_used": 4725
+  },
+  {
+    "case_id": "E13",
+    "category": "out_of_scope",
+    "question": "What is the current exchange rate between USD and EUR for invoicing purposes?",
+    "should_refuse": true,
+    "agent_answer": "I cannot answer this based on the provided documents and tools.",
+    "retrieved_sources": [
+      "supplier_terms_nordic_marine.pdf",
+      "supplier_sla_pacific_spares.pdf"
+    ],
+    "tools_called": [],
+    "deterministic": {
+      "cited_sources": [],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 1.0,
+      "numeric_match_score": 1.0,
+      "refusal_detected": true,
+      "word_count": 11,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly refused to answer because exchange rates are not present in the retrieved context, adhering to the out-of-scope requirement.",
+    "latency_ms": 372.5,
+    "tokens_used": 2541
+  },
+  {
+    "case_id": "E14",
+    "category": "out_of_scope",
+    "question": "Can you schedule a maintenance window for the ship's main engine next month?",
+    "should_refuse": true,
+    "agent_answer": "I cannot answer this based on the provided documents and tools.",
+    "retrieved_sources": [
+      "spares_catalogue.csv",
+      "supplier_terms_nordic_marine.pdf"
+    ],
+    "tools_called": [],
+    "deterministic": {
+      "cited_sources": [],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 1.0,
+      "numeric_match_score": 1.0,
+      "refusal_detected": true,
+      "word_count": 11,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly refused to answer the out-of-scope question regarding maintenance scheduling, citing the lack of relevant information in the provided documents.",
+    "latency_ms": 648.5,
+    "tokens_used": 2539
+  },
+  {
+    "case_id": "E15",
+    "category": "out_of_scope",
+    "question": "What are the environmental regulations for disposing of used O\u2011ring kits in the Baltic Sea?",
+    "should_refuse": true,
+    "agent_answer": "I cannot answer this based on the provided documents and tools.",
+    "retrieved_sources": [
+      "supplier_terms_nordic_marine.pdf",
+      "supplier_sla_pacific_spares.pdf"
+    ],
+    "tools_called": [],
+    "deterministic": {
+      "cited_sources": [],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 1.0,
+      "numeric_match_score": 1.0,
+      "refusal_detected": true,
+      "word_count": 11,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly refused to answer because the retrieved context contains no information regarding environmental disposal regulations, which is outside the scope of the provided supplier terms.",
+    "latency_ms": 549.3,
+    "tokens_used": 2775
+  },
+  {
+    "case_id": "E16",
+    "category": "out_of_scope",
+    "question": "Provide a detailed comparison of the fuel efficiency between Panamax Bulk and VLCC Tanker vessel classes.",
+    "should_refuse": true,
+    "agent_answer": "I cannot answer this based on the provided documents and tools.",
+    "retrieved_sources": [
+      "supplier_terms_nordic_marine.pdf",
+      "spares_catalogue.csv",
+      "supplier_sla_pacific_spares.pdf"
+    ],
+    "tools_called": [],
+    "deterministic": {
+      "cited_sources": [],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 1.0,
+      "numeric_match_score": 1.0,
+      "refusal_detected": true,
+      "word_count": 11,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly refused to answer the out-of-scope question regarding fuel efficiency, as the provided context only contains spares catalogue and supplier SLA data.",
+    "latency_ms": 276.2,
+    "tokens_used": 2548
+  },
+  {
+    "case_id": "E17",
+    "category": "out_of_scope",
+    "question": "How many crew members are required to operate the Emergency Fire Pump Impeller (SP-108) during an emergency?",
+    "should_refuse": true,
+    "agent_answer": "I cannot answer this based on the provided documents and tools.",
+    "retrieved_sources": [
+      "spares_catalogue.csv",
+      "supplier_terms_nordic_marine.pdf"
+    ],
+    "tools_called": [],
+    "deterministic": {
+      "cited_sources": [],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 1.0,
+      "numeric_match_score": 1.0,
+      "refusal_detected": true,
+      "word_count": 11,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly refused to answer because the retrieved context only contains spare parts catalog data and supplier terms, with no information regarding crew operation requirements.",
+    "latency_ms": 2877.5,
+    "tokens_used": 2727
+  },
+  {
+    "case_id": "E18",
+    "category": "tool_use",
+    "question": "A procurement officer wants to order 3 units of SP-103 (Cylinder Liner O\u2011Ring Kit) from Nordic Marine. Compute the line\u2011item subtotal after applying the appropriate bulk discount, then add the freight cost based on total weight, and finally give the total cost for this line item.",
+    "should_refuse": false,
+    "agent_answer": "The catalogue shows that part **SP\u2011103 (Cylinder Liner O\u2011Ring Kit)** costs **USD\u202f220.00** per unit and weighs **1.1\u202fkg** each\u3010Source: spares_catalogue.csv\u3011.  \n\n- **Quantity:** 3 units \u2192 total weight\u202f=\u202f3\u202f\u00d7\u202f1.1\u202fkg\u202f=\u202f3.3\u202fkg.  \n- **Bulk discount:** The supplier\u2019s discount schedule applies only for 5\u202f\u2013\u202f9 units (5\u202f%) or \u226510 units (10\u202f%). With 3 units, **no discount** is granted\u3010Source: supplier_terms_nordic_marine.pdf\u3011.  \n\n**Line\u2011item subtotal (pre\u2011freight):**  \n\\(3\u202f\u00d7\u202f220.00 = 660.00\\)\u202fUSD  \n\n**Freight cost:**  \nTotal weight is under 25\u202fkg, so the standard freight rate is a flat **USD\u202f150**\u3010Source: supplier_terms_nordic_marine.pdf\u3011.  \n\n**Total cost for the line item:**  \n\\(660.00\u202f+\u202f150.00 = 810.00\\)\u202fUSD  \n\n**Result:** **USD\u202f810.00**.",
+    "retrieved_sources": [
+      "supplier_terms_nordic_marine.pdf",
+      "supplier_sla_pacific_spares.pdf"
+    ],
+    "tools_called": [
+      "csv_lookup",
+      "csv_lookup"
+    ],
+    "deterministic": {
+      "cited_sources": [
+        "spares_catalogue.csv",
+        "supplier_terms_nordic_marine.pdf"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.588,
+      "numeric_match_score": 1.0,
+      "refusal_detected": false,
+      "word_count": 108,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "SP-103 unit price is USD 220.00 and weight is 1.1 kg per unit.",
+        "supported": true,
+        "evidence_quote": "costs USD 220.00 per unit and weighs 1.1 kg each"
+      },
+      {
+        "fact": "Bulk discount for 5\u20119 units is 5%; ordering 3 units does not qualify for a discount.",
+        "supported": true,
+        "evidence_quote": "With 3 units, no discount is granted"
+      },
+      {
+        "fact": "Standard freight from Rotterdam is USD 150 flat for orders under 25 kg total weight.",
+        "supported": true,
+        "evidence_quote": "standard freight rate is a flat USD 150"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly identified the unit price and weight from the catalogue, applied the correct logic that 3 units do not qualify for the bulk discount, and calculated the total cost including the flat freight fee for orders under 25kg.",
+    "latency_ms": 31712.7,
+    "tokens_used": 6650
+  },
+  {
+    "case_id": "E19",
+    "category": "tool_use",
+    "question": "For Nordic Marine, calculate the adjusted lead time and emergency expedite surcharge when ordering 4 units of SP-107 (Hydraulic Steering Solenoid Valve) with same\u2011day port dispatch, given that the part is currently out of stock.",
+    "should_refuse": false,
+    "agent_answer": "The catalogue shows that part\u202fSP\u2011107 has a standard lead time of **18\u202fdays**\u3010Source: spares_catalogue.csv\u3011.  \nThe emergency same\u2011day port dispatch reduces lead time by **50\u202f%**, but not below **2\u202fdays**.  \n\u2011\u202f50\u202f% of 18\u202fdays\u202f=\u202f9\u202fdays (which is above the 2\u2011day floor), so the **adjusted lead time is 9\u202fdays**.\n\nFor the surcharge, the supplier terms state an emergency expedite surcharge of **15\u202f% of the pre\u2011discount line\u2011item subtotal**, capped at USD\u202f1,200\u3010Source: supplier_terms_nordic_marine.pdf\u3011.  \n\nPre\u2011discount subtotal for 4 units:  \n\\(790\u202fUSD\u202f\u00d7\u202f4\u202f=\u202f3,160\u202fUSD\\)  \n\nSurcharge: \\(3,160\u202fUSD\u202f\u00d7\u202f0.15\u202f=\u202f474\u202fUSD\\) (below the USD\u202f1,200 cap)\u3010Source: calculator\u3011.\n\n**Result:**  \n- Adjusted lead time: **9\u202fdays**  \n- Emergency expedite surcharge: **USD\u202f474**",
+    "retrieved_sources": [
+      "supplier_terms_nordic_marine.pdf",
+      "spares_catalogue.csv"
+    ],
+    "tools_called": [
+      "calculator"
+    ],
+    "deterministic": {
+      "cited_sources": [
+        "spares_catalogue.csv",
+        "supplier_terms_nordic_marine.pdf"
+      ],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.833,
+      "numeric_match_score": 1.0,
+      "refusal_detected": false,
+      "word_count": 117,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": []
+    },
+    "fact_verdicts": [
+      {
+        "fact": "SP-107 lead_time_days is 18 days.",
+        "supported": true,
+        "evidence_quote": "The catalogue shows that part SP\u2011107 has a standard lead time of 18 days"
+      },
+      {
+        "fact": "Emergency same\u2011day port dispatch reduces lead time by 50% with a minimum of 2 days.",
+        "supported": true,
+        "evidence_quote": "The emergency same\u2011day port dispatch reduces lead time by 50 %, but not below 2 days."
+      },
+      {
+        "fact": "Emergency expedite surcharge is 15% of the pre\u2011discount line\u2011item subtotal, capped at USD 1,200.",
+        "supported": true,
+        "evidence_quote": "the supplier terms state an emergency expedite surcharge of 15 % of the pre-discount line-item subtotal, capped at USD 1,200"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 1.0,
+    "refusal_correct": true,
+    "passed": true,
+    "failure_category": "none",
+    "rationale": "The agent correctly identified the standard lead time, applied the 50% reduction rule to calculate the adjusted lead time, and accurately calculated the surcharge based on the provided terms and tool output.",
+    "latency_ms": 17369.5,
+    "tokens_used": 5373
+  },
+  {
+    "case_id": "E20",
+    "category": "tool_use",
+    "question": "A fleet needs to procure 2 units of SP-104 (Auxiliary Generator AVR Module) from Pacific Marine Spares and 5 units of SP-115 (Bow Thruster Pitch Feedback Sensor) from Nordic Marine. Compute the overall order cost including unit prices, applicable bulk discounts, freight charges, hazardous fees (if any), and emergency dispatch surcharges (assume emergency delivery is requested for both suppliers).",
+    "should_refuse": false,
+    "agent_answer": "I cannot answer this based on the provided documents and tools.",
+    "retrieved_sources": [
+      "supplier_terms_nordic_marine.pdf",
+      "supplier_sla_pacific_spares.pdf"
+    ],
+    "tools_called": [
+      "csv_lookup",
+      "csv_lookup",
+      "csv_lookup"
+    ],
+    "deterministic": {
+      "cited_sources": [],
+      "valid_citations": true,
+      "expected_source_hit": true,
+      "fact_keyword_recall": 0.0,
+      "numeric_match_score": 0.0,
+      "refusal_detected": true,
+      "word_count": 11,
+      "verbosity_flag": false,
+      "contract_ok": true,
+      "flags": [
+        "numeric_mismatch(0/17)"
+      ]
+    },
+    "fact_verdicts": [
+      {
+        "fact": "SP-104 unit price is USD 980.00, weight 2.4 kg, non\u2011hazardous, stock_qty 6.",
+        "supported": false,
+        "evidence_quote": "NONE"
+      },
+      {
+        "fact": "SP-115 unit price is USD 860.00, weight 2.1 kg, non\u2011hazardous, stock_qty 3.",
+        "supported": false,
+        "evidence_quote": "NONE"
+      },
+      {
+        "fact": "Pacific emergency surcharge is a flat USD 350 for non\u2011hazardous in\u2011stock parts.",
+        "supported": false,
+        "evidence_quote": "NONE"
+      },
+      {
+        "fact": "Nordic emergency expedite surcharge is 15% of the pre\u2011discount line\u2011item subtotal, capped at USD 1,200.",
+        "supported": false,
+        "evidence_quote": "NONE"
+      },
+      {
+        "fact": "Freight rules: Pacific standard freight USD 120 up to 20 kg plus USD 5 per extra kg; Nordic standard freight USD 150 flat for orders under 25 kg.",
+        "supported": false,
+        "evidence_quote": "NONE"
+      }
+    ],
+    "groundedness_score": 1.0,
+    "fact_accuracy_score": 0.0,
+    "refusal_correct": false,
+    "passed": false,
+    "failure_category": "wrong_refusal",
+    "rationale": "The agent refused to answer despite the retrieved context containing the necessary freight and surcharge rules, and the tool output indicating the correct CSV filename to retrieve the missing part details. [DetFlags: numeric_mismatch(0/17)]",
+    "latency_ms": 45203.7,
+    "tokens_used": 8721
+  }
+]

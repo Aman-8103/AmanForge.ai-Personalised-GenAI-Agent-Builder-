@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=65.5.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forgeai"
+version = "0.1.0"
+description = "ForgeAI: Autonomous Agent Factory that builds, evaluates, diagnoses, and optimizes grounded agents."
+requires-python = ">=3.10"
+dependencies = [
+    "pypdf>=4.0.0",
+    "fpdf2>=2.7.9",
+    "rank-bm25>=0.2.2",
+    "pydantic>=2.7.0",
+    "python-dotenv>=1.0.1",
+    "requests>=2.31.0",
+    "scikit-learn>=1.4.0",
+    "numpy>=1.26.0",
+    "rich>=13.7.0",
+]
+
+[project.scripts]
+forgeai = "forgeai.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

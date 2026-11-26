@@ -1,0 +1,40 @@
+[
+  {
+    "iteration": 0,
+    "label": "baseline",
+    "total_cases": 25,
+    "passed_cases": 21,
+    "pass_rate": 0.84,
+    "avg_groundedness": 0.92,
+    "avg_fact_accuracy": 0.9,
+    "refusal_accuracy": 0.88,
+    "contract_compliance_rate": 1.0,
+    "failure_breakdown": {
+      "retrieval_miss": 0,
+      "prompt_defect": 1,
+      "hallucination": 0,
+      "wrong_refusal": 3
+    },
+    "avg_latency_ms": 4817.8,
+    "total_tokens": 63249
+  },
+  {
+    "iteration": 1,
+    "label": "critic_iter_1",
+    "total_cases": 25,
+    "passed_cases": 19,
+    "pass_rate": 0.76,
+    "avg_groundedness": 0.9,
+    "avg_fact_accuracy": 0.836,
+    "refusal_accuracy": 0.92,
+    "contract_compliance_rate": 1.0,
+    "failure_breakdown": {
+      "retrieval_miss": 0,
+      "prompt_defect": 3,
+      "hallucination": 1,
+      "wrong_refusal": 2
+    },
+    "avg_latency_ms": 5485.4,
+    "total_tokens": 65278
+  }
+]

@@ -1,0 +1,1 @@
+I need a ship-spares procurement assistant for fleet technical superintendents that looks up spare part numbers, unit pricing, warehouse stock, and lead times from our spares catalogue CSV, checks supplier warranty, minimum order quantities, and emergency dispatch surcharges from supplier PDFs, and calculates total order costs including bulk discounts or freight fees.

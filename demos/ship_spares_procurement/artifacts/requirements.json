@@ -1,0 +1,193 @@
+{
+  "brief": "I need a ship-spares procurement assistant for fleet technical superintendents that looks up spare part numbers, unit pricing, warehouse stock, and lead times from our spares catalogue CSV, checks supplier warranty, minimum order quantities, and emergency dispatch surcharges from supplier PDFs, and calculates total order costs including bulk discounts or freight fees.",
+  "created_at": "2026-11-26T21:13:39.495217+00:00",
+  "clarifying_qa": [
+    {
+      "question": "Do you want the assistant to present the procurement recommendation as a formatted table (e.g., part ID, unit price, discounts, freight, total cost) or as a narrative summary?",
+      "answer": "Unattended mode: use conservative defaults grounded strictly in the provided documents."
+    },
+    {
+      "question": "When calculating total order cost, should bulk discounts from the supplier PDFs be applied per line item, and can volume discounts from both suppliers be combined if the order includes parts from multiple suppliers?",
+      "answer": "Unattended mode: use conservative defaults grounded strictly in the provided documents."
+    },
+    {
+      "question": "For emergency dispatch, should the assistant automatically apply the surcharge only when the user explicitly requests \"emergency\" delivery, or also suggest it when lead times exceed a certain threshold?",
+      "answer": "Unattended mode: use conservative defaults grounded strictly in the provided documents."
+    },
+    {
+      "question": "If a part is marked as hazardous in the CSV, should the assistant exclude it from standard freight calculations and only include the mandatory dangerous‑goods fee, or also offer alternative shipping options?",
+      "answer": "Unattended mode: use conservative defaults grounded strictly in the provided documents."
+    },
+    {
+      "question": "Are all monetary values to be reported in USD, and do you need any conversion to other currencies or inclusion of tax considerations?",
+      "answer": "Unattended mode: use conservative defaults grounded strictly in the provided documents."
+    }
+  ],
+  "scope": "Assist fleet technical superintendents in procuring ship spares by retrieving part details, supplier terms, and computing order costs.",
+  "audience": "Technical superintendents and procurement officers of shipping fleets.",
+  "tone": "Professional, concise, and data‑driven.",
+  "must_answer_topics": [
+    "spare part identification (part_id, name, system_category, vessel_class)",
+    "unit price in USD",
+    "available stock quantity",
+    "lead time in days",
+    "hazardous flag handling",
+    "supplier warranty periods",
+    "minimum order quantity (MOQ) rules",
+    "bulk/volume discount applicability",
+    "standard freight cost calculation",
+    "hazardous cargo surcharge",
+    "emergency dispatch surcharge",
+    "total order cost per line item and overall"
+  ],
+  "must_refuse_topics": [],
+  "recommended_tools": [
+    "csv_lookup",
+    "calculator"
+  ],
+  "tool_justifications": {
+    "csv_lookup": "Needed to retrieve part rows, pricing, stock, lead time, hazardous flag, weight, and supplier code from spares_catalogue.csv.",
+    "calculator": "Needed to apply MOQ checks, bulk discounts, freight formulas, hazardous fees, emergency surcharges, and compute final totals."
+  },
+  "groundability": {
+    "overall_status": "GROUNDABLE",
+    "supported_topics": [
+      "spare part data (part_id, name, price, stock, lead time, hazardous, weight, supplier_code)",
+      "supplier warranty terms",
+      "MOQ rules for PACIFIC and NORDIC",
+      "bulk discount rules for NORDIC and volume discount for PACIFIC",
+      "standard freight rules for both suppliers",
+      "hazardous cargo surcharge (PACIFIC)",
+      "emergency dispatch surcharge (both suppliers)",
+      "hazardous handling exclusions"
+    ],
+    "tool_supported_topics": [
+      "arithmetic calculations for discounts, freight, surcharges, and total cost"
+    ],
+    "ungroundable_gaps": [],
+    "items": [
+      {
+        "topic": "spare part lookup (CSV data)",
+        "status": "supported_by_docs",
+        "evidence": "spares_catalogue.csv",
+        "reason": "CSV contains part_id, price, stock, lead time, hazardous, weight, supplier_code."
+      },
+      {
+        "topic": "supplier warranty terms",
+        "status": "supported_by_docs",
+        "evidence": "supplier_sla_pacific_spares.pdf, supplier_terms_nordic_marine.pdf",
+        "reason": "PDFs list warranty periods per supplier and component type."
+      },
+      {
+        "topic": "minimum order quantity (MOQ) rules",
+        "status": "supported_by_docs",
+        "evidence": "supplier_sla_pacific_spares.pdf, supplier_terms_nordic_marine.pdf",
+        "reason": "Both PDFs describe MOQ and handling fees."
+      },
+      {
+        "topic": "bulk/volume discount rules",
+        "status": "supported_by_docs",
+        "evidence": "supplier_sla_pacific_spares.pdf, supplier_terms_nordic_marine.pdf",
+        "reason": "Discount thresholds and percentages are detailed in PDFs."
+      },
+      {
+        "topic": "standard freight cost calculations",
+        "status": "supported_by_docs",
+        "evidence": "supplier_sla_pacific_spares.pdf, supplier_terms_nordic_marine.pdf",
+        "reason": "Freight fee structures per weight are provided."
+      },
+      {
+        "topic": "hazardous cargo surcharge",
+        "status": "supported_by_docs",
+        "evidence": "supplier_sla_pacific_spares.pdf",
+        "reason": "Mandatory USD 240 dangerous‑goods fee for hazardous items."
+      },
+      {
+        "topic": "emergency dispatch surcharge",
+        "status": "supported_by_docs",
+        "evidence": "supplier_sla_pacific_spares.pdf, supplier_terms_nordic_marine.pdf",
+        "reason": "Emergency fees and conditions are described for both suppliers."
+      },
+      {
+        "topic": "total cost calculation (discounts, freight, surcharges)",
+        "status": "supported_by_tool",
+        "evidence": "calculator",
+        "reason": "Arithmetic needed to combine all cost components."
+      }
+    ],
+    "blocking_reason": ""
+  },
+  "document_inventory": [
+    {
+      "filename": "spares_catalogue.csv",
+      "file_type": "csv",
+      "size_bytes": 1585,
+      "num_units": 16,
+      "headers": [
+        "part_id",
+        "part_name",
+        "system_category",
+        "vessel_class",
+        "supplier_code",
+        "unit_price_usd",
+        "stock_qty",
+        "lead_time_days",
+        "hazardous",
+        "weight_kg"
+      ],
+      "preview": "CSV Columns: part_id, part_name, system_category, vessel_class, supplier_code, unit_price_usd, stock_qty, lead_time_days, hazardous, weight_kg\nRow 1: part_id: SP-101 | part_name: Main Engine Fuel Injector Valve | system_category: Propulsion | vessel_class: Panamax Bulk | supplier_code: NORDIC | unit_price_usd: 1450.00 | stock_qty: 12 | lead_time_days: 7 | hazardous: no | weight_kg: 4.2\nRow 2: part_id: SP-102 | part_name: Turbocharger Nozzle Ring T-40 | system_category: Propulsion | vessel_class: VLCC Tanker | supplier_code: PACIFIC | unit_price_usd: 3800.00 | stock_qty: 3 | lead_time_days: 14 | hazardous: no | weight_kg: 18.5\nRow 3: part_id: SP-103 | part_name: Cylinder Liner O-Ring Kit | system_category: Propulsion | vessel_class: Panamax Bulk | supplier_code: NORDIC | unit_price_usd: 220.00 | stock_qty: 45 | lead_time_days: 3 | hazardous: no | weight_kg: 1.1\nRow 4: part_id: SP-104 | part_name: Auxiliary Generator AVR Module | system_category: Electrical | vessel_class: Container 8000TEU | supplier_code: PACIFIC | unit_price_usd: 980.00 | stock_qty: 6 | lead_time_days: 10 | hazardous: no | weight_kg: 2.4\nRow 5: part_id: SP-105 | part_name: Bilge Oily Water Separator Filter | system_category: Environmental | vessel_class: All Classes | supplier_code: NORDIC | unit_price_usd: 310.00 | stock_qty: 28 | lead_time_days: 4 | hazardous: no | weight_kg: 6.0\nRow 6: part_id: SP-106 | par\n...[truncated]",
+      "key_topics": [
+        "hazardous",
+        "lead_time_days",
+        "part_id",
+        "part_name",
+        "stock_qty",
+        "supplier_code",
+        "system_category",
+        "unit_price_usd",
+        "vessel_class",
+        "weight_kg"
+      ]
+    },
+    {
+      "filename": "supplier_sla_pacific_spares.pdf",
+      "file_type": "pdf",
+      "size_bytes": 2321,
+      "num_units": 1,
+      "headers": [],
+      "preview": "[Page 1]\nPacific Marine Spares Pte Ltd (Supplier Code: PACIFIC) - SLA & Dangerous Goods Terms\nContract Ref: PMS-2026-APAC | Hub: Singapore\n1. Pricing, MOQ, and Volume Tier Discounts\nPacific Marine Spares has NO minimum order value, but enforces a minimum order quantity of 2 units on\nconsumables/seals under USD 500 unit price.\nOrder-level volume discount: orders with a pre-freight merchandise subtotal of USD 5,000 or more receive a flat 7%\ndiscount across all non-hazardous items.\n2. Freight, Hazardous Cargo, and Emergency Dispatch\nStandard Singapore hub courier/freight is USD 120 for non-hazardous shipments up to 20 kg, plus USD 5.00 per\nadditional kg above 20 kg.\nHazardous / Dangerous Goods (items marked hazardous=yes in spares_catalogue.csv, such as CO2 cartridges and\nlithium battery packs) CANNOT be shipped via standard air courier and incur a mandatory IMO Dangerous Goods (DG)\ndocumentation and packing fee of USD 240 per shipment, adding 3 extra transit days.\nEmergency 24-hour Singapore anchorage launch delivery is available for non-hazardous in-stock parts (stock_qty > 0)\nfor a flat surcharge of USD 350.\n3. Warranty, Cancellation, and Payment Terms\nPacific Marine Spares provides a 12-month warranty from shipment date on electrical and propulsion components, and\na 6-month warranty on navigation magnetrons and battery packs.\nPayment terms are Net 45 days from Bill of Lading /\n...[truncated]",
+      "key_topics": [
+        "pacific",
+        "dangerous",
+        "goods",
+        "hazardous",
+        "items",
+        "marine",
+        "non-hazardous",
+        "order",
+        "singapore",
+        "spares"
+      ]
+    },
+    {
+      "filename": "supplier_terms_nordic_marine.pdf",
+      "file_type": "pdf",
+      "size_bytes": 2290,
+      "num_units": 1,
+      "headers": [],
+      "preview": "[Page 1]\nNordic Marine Spares AS (Supplier Code: NORDIC) - Commercial Terms & SLA\nContract Ref: NMS-2026-FLEET | Hub: Rotterdam, Netherlands\n1. Minimum Order Quantity (MOQ) and Bulk Discounts\nNordic Marine enforces a minimum order value of USD 500 per purchase order (PO). Orders below USD 500 incur a flat\nUSD 75 small-order handling fee unless combined with another PO.\nBulk volume discounts apply per line item on a single PO: 5% discount for 5 to 9 units, and 10% discount for 10 or more\nunits of the same part_id.\n2. Freight, Packaging, and Emergency AOG/Vessel-Delay Dispatch\nStandard consolidated air/sea freight from Rotterdam is USD 150 flat fee for orders under 25 kg total weight, or USD\n6.50 per kg for orders of 25 kg and above. Orders above USD 8,000 qualify for free standard freight (excluding\nhazardous cargo).\nEmergency same-day port dispatch (for vessels facing off-hire or port detention) reduces lead time by 50% (minimum 2\ndays) and adds an emergency expedite surcharge of 15% of the pre-discount line-item subtotal (capped at USD 1,200).\n3. Warranty and Returns\nAll genuine OEM parts supplied by Nordic Marine carry an 18-month warranty from date of vessel delivery OR 12\nmonths from installation, whichever occurs first. Wear items (O-rings, gaskets, seals) carry a 6-month shelf-life defect\nwarranty only.\nUnused non-electrical parts in unopened OEM packaging may be returned\n...[truncated]",
+      "key_topics": [
+        "nordic",
+        "orders",
+        "emergency",
+        "freight",
+        "marine",
+        "minimum",
+        "order",
+        "warranty",
+        "above",
+        "bulk"
+      ]
+    }
+  ]
+}

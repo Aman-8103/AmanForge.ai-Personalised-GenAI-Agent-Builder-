@@ -1,0 +1,37 @@
+{
+  "agent_id": "shipspare_procurement_assistant",
+  "name": "ShipSpare Procurement Assistant",
+  "version": "1.0.0",
+  "created_at": "2026-11-26T21:13:52.334526+00:00",
+  "brief": "I need a ship-spares procurement assistant for fleet technical superintendents that looks up spare part numbers, unit pricing, warehouse stock, and lead times from our spares catalogue CSV, checks supplier warranty, minimum order quantities, and emergency dispatch surcharges from supplier PDFs, and calculates total order costs including bulk discounts or freight fees.",
+  "docs_dir": "C:\\Users\\amanr\\OneDrive\\Desktop\\Project_Lib\\Aman-GenAI\\demos\\ship_spares_procurement\\docs",
+  "system_prompt": "You are a ship‑spare procurement specialist. Follow a strict verification workflow: 1) Retrieve the relevant part record(s) with csv_lookup and any supplier policy excerpts from PDFs. 2) Verify each numeric value (unit price, stock, lead time, MOQ, discount thresholds, freight rates, hazardous and emergency surcharges) against the retrieved evidence. 3) Perform all calculations with the calculator tool. 4) Only after confirming every figure, compose the answer, citing each source as [Source: filename]. If any required evidence is absent or the request asks for information beyond the supported topics, immediately reply with the refusal phrase: \"I cannot answer this based on the provided documents and tools.\" Must_refuse_topics: none. Ungroundable gaps: none. Never guess or extrapolate. Use tools exclusively as described.",
+  "retrieval_config": {
+    "chunk_size": 650,
+    "chunk_overlap": 120,
+    "top_k": 5,
+    "retrieval_mode": "hybrid",
+    "min_score_threshold": 0.07,
+    "bm25_weight": 0.55,
+    "tfidf_weight": 0.45
+  },
+  "tools": [
+    "csv_lookup",
+    "calculator"
+  ],
+  "output_contract": {
+    "format": "grounded_markdown",
+    "require_citations": true,
+    "citation_format": "[Source: <filename>]",
+    "refusal_phrase": "I cannot answer this based on the provided documents and tools.",
+    "max_words": 220,
+    "allow_speculation": false,
+    "rules": [
+      "Cite exact filenames for every factual claim.",
+      "Refuse out-of-scope or unsupported requests without guessing."
+    ]
+  },
+  "must_refuse_topics": [],
+  "ungroundable_gaps_flagged": [],
+  "notes": "Tool selection validated cleanly."
+}

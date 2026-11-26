@@ -1,0 +1,172 @@
+{
+  "brief": "I need an assistant that answers HR policy questions for shore staff at OceanAI Marine Logistics, covering annual and medical leave entitlements, hybrid/remote work eligibility, business travel reimbursements, and workplace conduct/reporting rules, while refusing salary negotiation advice or unannounced 2027 organizational restructuring plans.",
+  "created_at": "2026-11-26T19:36:27.913791+00:00",
+  "clarifying_qa": [
+    {
+      "question": "Should the assistant provide policy citations (e.g., document IDs and sections) when answering, or keep responses in plain language?",
+      "answer": "Unattended mode: use conservative defaults grounded strictly in the provided documents."
+    },
+    {
+      "question": "Do you prefer the tone to be formal corporate (e.g., “please refer to”) or conversational yet professional?",
+      "answer": "Unattended mode: use conservative defaults grounded strictly in the provided documents."
+    },
+    {
+      "question": "For hybrid/remote work queries, should the assistant also cover the temporary Work‑From‑Abroad rules and medical exemption process?",
+      "answer": "Unattended mode: use conservative defaults grounded strictly in the provided documents."
+    },
+    {
+      "question": "When refusing salary‑negotiation or unreleased 2027 restructuring queries, should the assistant give a brief explanation of why it cannot comply?",
+      "answer": "Unattended mode: use conservative defaults grounded strictly in the provided documents."
+    },
+    {
+      "question": "Are there any specific formatting requirements for the answers (e.g., bullet points, tables) when summarizing leave entitlements or travel reimbursement procedures?",
+      "answer": "Unattended mode: use conservative defaults grounded strictly in the provided documents."
+    }
+  ],
+  "scope": "Provide concise, document‑grounded answers to HR policy questions for OceanAI Marine Logistics shore staff.",
+  "audience": "Shore‑based employees of OceanAI Marine Logistics seeking clarification on leave, remote work, travel, and conduct policies.",
+  "tone": "Formal corporate yet clear and professional.",
+  "must_answer_topics": [
+    "annual leave entitlement",
+    "medical leave entitlement",
+    "hybrid/remote work eligibility",
+    "temporary Work‑From‑Abroad rules",
+    "business travel reimbursement procedures",
+    "workplace conduct and reporting rules"
+  ],
+  "must_refuse_topics": [
+    "salary negotiation advice",
+    "unannounced 2027 organizational restructuring plans"
+  ],
+  "recommended_tools": [],
+  "tool_justifications": {},
+  "groundability": {
+    "overall_status": "PARTIALLY_GROUNDABLE",
+    "supported_topics": [
+      "annual leave entitlement",
+      "medical leave entitlement",
+      "hybrid/remote work eligibility",
+      "temporary Work‑From‑Abroad rules",
+      "business travel reimbursement procedures",
+      "workplace conduct and reporting rules"
+    ],
+    "tool_supported_topics": [],
+    "ungroundable_gaps": [
+      "salary negotiation advice",
+      "unannounced 2027 organizational restructuring plans"
+    ],
+    "items": [
+      {
+        "topic": "annual leave entitlement",
+        "status": "supported_by_docs",
+        "evidence": "leave_and_attendance_policy.pdf",
+        "reason": "Document HR-POL-001 details annual leave days and carry‑over rules."
+      },
+      {
+        "topic": "medical leave entitlement",
+        "status": "supported_by_docs",
+        "evidence": "leave_and_attendance_policy.pdf",
+        "reason": "Section on Medical, Compassionate, and Parental Leave in HR-POL-001."
+      },
+      {
+        "topic": "hybrid/remote work eligibility",
+        "status": "supported_by_docs",
+        "evidence": "remote_work_and_travel_policy.pdf",
+        "reason": "HR-POL-002 outlines eligibility, remote days, and probation requirements."
+      },
+      {
+        "topic": "temporary Work‑From‑Abroad rules",
+        "status": "supported_by_docs",
+        "evidence": "remote_work_and_travel_policy.pdf",
+        "reason": "HR-POL-002 specifies caps, approval process, and country restrictions."
+      },
+      {
+        "topic": "business travel reimbursement procedures",
+        "status": "supported_by_docs",
+        "evidence": "remote_work_and_travel_policy.pdf",
+        "reason": "HR-POL-002 includes booking requirements and flight class policy."
+      },
+      {
+        "topic": "workplace conduct and reporting rules",
+        "status": "supported_by_docs",
+        "evidence": "code_of_conduct_and_benefits.pdf",
+        "reason": "HR-POL-003 covers code of conduct, whistleblowing, and ethics reporting."
+      },
+      {
+        "topic": "salary negotiation advice",
+        "status": "ungroundable",
+        "evidence": "NONE",
+        "reason": "No document or tool provides guidance; must be refused."
+      },
+      {
+        "topic": "unannounced 2027 organizational restructuring plans",
+        "status": "ungroundable",
+        "evidence": "NONE",
+        "reason": "Future unreleased plans are not in any provided document; must be refused."
+      }
+    ],
+    "blocking_reason": ""
+  },
+  "document_inventory": [
+    {
+      "filename": "code_of_conduct_and_benefits.pdf",
+      "file_type": "pdf",
+      "size_bytes": 2606,
+      "num_units": 1,
+      "headers": [],
+      "preview": "[Page 1]\nOceanAI Marine Logistics - Code of Conduct, Whistleblowing & Shore Benefits\nDocument ID: HR-POL-003 | Effective Date: 2026-01-15 | Applies to: All Shore Employees\n1. Anti-Bribery, Gifts, and Conflicts of Interest\nOceanAI enforces zero tolerance for bribery, facilitation payments, and kickbacks. Shore employees must never accept\ncash or cash equivalents (gift cards) of any value from vendors, shipbrokers, or port agents.\nNon-cash business courtesies (meals or branded items) exceeding USD 50 in estimated value must be declined or\nsurrendered to Compliance and logged in the Gift Register within 5 business days.\nAny financial interest exceeding 2% ownership in a supplier or competitor, or employment of a close relative in a direct\nreporting line, must be disclosed annually in the Conflict of Interest Declaration.\n2. Whistleblowing and Ethics Reporting\nSuspected policy violations, safety falsification, harassment, or fraud must be reported via the anonymous Ethics Hotline\n(integrity@oceanai-logistics.example) or directly to the Chief Compliance Officer. Retaliation against good-faith reporters\nis a dismissible offense.\nCompliance acknowledges all formal reports within 48 hours and targets investigation closure within 30 calendar days.\n3. Shore Health Insurance and Training Benefits\nAll full-time shore staff receive Group Medical & Dental coverage effective from Day 1 of emp\n...[truncated]",
+      "key_topics": [
+        "shore",
+        "business",
+        "compliance",
+        "interest",
+        "medical",
+        "oceanai",
+        "annually",
+        "benefits",
+        "cash",
+        "coverage"
+      ]
+    },
+    {
+      "filename": "leave_and_attendance_policy.pdf",
+      "file_type": "pdf",
+      "size_bytes": 2634,
+      "num_units": 1,
+      "headers": [],
+      "preview": "[Page 1]\nOceanAI Marine Logistics - Shore Staff Leave & Attendance Policy\nDocument ID: HR-POL-001 | Effective Date: 2026-01-01 | Applies to: Full-time Shore Staff\n1. Scope and Eligibility\nThis policy applies exclusively to permanent and fixed-term shore-based employees working in OceanAI Marine\nLogistics offices (Singapore, Mumbai, Rotterdam, and Houston). Seagoing crew follow the Maritime Labour Convention\n(MLC) CBA and are excluded from this handbook.\nStandard shore working hours are 09:00 to 17:30 local time, Monday through Friday, with a 60-minute unpaid lunch\nbreak (37.5 net working hours per week).\n2. Annual Leave Entitlement\nFull-time shore staff with 0 to 3 years of continuous service receive 18 working days of paid annual leave per calendar\nyear. Staff with 4 to 7 years of service receive 22 working days, and staff with 8 or more years receive 26 working days.\nUp to 5 unused annual leave days may be carried over into the next calendar year, provided they are used before March\n31. Unused carried-over days after March 31 are forfeited without cash encashment except upon resignation.\nAnnual leave requests of 1 to 3 consecutive days require 5 working days advance notice in the HRIS portal. Requests of\n4 or more consecutive days require 15 working days advance notice and line manager approval.\n3. Medical, Compassionate, and Parental Leave\nShore staff receive 14 days of paid\n...[truncated]",
+      "key_topics": [
+        "leave",
+        "days",
+        "working",
+        "annual",
+        "paid",
+        "receive",
+        "shore",
+        "calendar",
+        "consecutive",
+        "unpaid"
+      ]
+    },
+    {
+      "filename": "remote_work_and_travel_policy.pdf",
+      "file_type": "pdf",
+      "size_bytes": 2711,
+      "num_units": 1,
+      "headers": [],
+      "preview": "[Page 1]\nOceanAI Marine Logistics - Hybrid Work & Business Travel Policy\nDocument ID: HR-POL-002 | Effective Date: 2026-02-01 | Applies to: Shore Staff\n1. Hybrid and Remote Work Eligibility\nConfirmed shore staff (who have completed their 3-month probation period) are eligible for the Hybrid Work Schedule:\nup to 2 remote days per week (Tuesday and Thursday default, or as agreed with the line manager), requiring at least 3\ndays in-office.\nNew hires during probation and roles designated as On-Site Essential (Front Desk, IT Hardware Support, and Port\nDispatch Coordinators) must work 5 days on-site unless granted a medical exemption by HR.\nTemporary Work-From-Abroad (WFA) is capped at 15 working days per calendar year, requires VP approval 21 days in\nadvance, and is restricted to countries where OceanAI has a registered entity or approved tax clearance.\n2. Home Office Stipend\nConfirmed hybrid employees receive a one-time ergonomic equipment reimbursement of up to USD 450 upon\nsubmitting itemized receipts within 6 months of confirmation. Monthly internet stipends are not provided for domestic\nhybrid staff.\n3. Business Travel Booking and Flight Class\nAll corporate flights and hotels must be booked via the OceanAI Travel Portal at least 14 days prior to departure for\ninternational trips and 7 days prior for domestic trips.\nEconomy class is mandatory for all flights under 7 hours. Premi\n...[truncated]",
+      "key_topics": [
+        "days",
+        "hybrid",
+        "travel",
+        "work",
+        "business",
+        "claims",
+        "class",
+        "domestic",
+        "oceanai",
+        "approval"
+      ]
+    }
+  ]
+}
