@@ -16,8 +16,20 @@ from forgeai.pipeline import run_forge_pipeline
 from forgeai.runner.agent_runner import AgentRunner
 
 
+st.set_page_config(
+    page_title="AmanForge.ai — Autonomous Agent Factory",
+    page_icon="✦",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+
 def _sync_streamlit_secrets_to_env() -> None:
     """Allow Streamlit Community Cloud st.secrets to populate ForgeConfig env vars."""
+    local_secrets = Path(__file__).resolve().parent / ".streamlit" / "secrets.toml"
+    home_secrets = Path.home() / ".streamlit" / "secrets.toml"
+    if os.environ.get("LLM_API_KEY") and not local_secrets.exists() and not home_secrets.exists():
+        return
     try:
         for key in ("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "LLM_JUDGE_MODEL"):
             if key in st.secrets and not os.environ.get(key):
@@ -27,14 +39,6 @@ def _sync_streamlit_secrets_to_env() -> None:
 
 
 _sync_streamlit_secrets_to_env()
-
-
-st.set_page_config(
-    page_title="AmanForge.ai — Autonomous Agent Factory",
-    page_icon="✦",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
 
 # ------------------------------------------------------------------
 # Custom Luxury Burgundy & Burnished Gold Enterprise AI Styling
