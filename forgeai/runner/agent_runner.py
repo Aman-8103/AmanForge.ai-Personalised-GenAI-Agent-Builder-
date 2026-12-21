@@ -230,7 +230,16 @@ class AgentRunner:
 
         if not final_answer:
             # Force final text response without tools if tool loop ended without content
-            resp = self.llm.chat(messages=messages, temperature=temperature, max_tokens=700, tools=None)
+            synth_messages = list(messages) + [
+                {
+                    "role": "user",
+                    "content": (
+                        "Provide the final grounded answer now using only the Retrieved Document Context "
+                        "and tool outputs above, citing exact filenames. Do not call any more tools."
+                    ),
+                }
+            ]
+            resp = self.llm.chat(messages=synth_messages, temperature=temperature, max_tokens=1000, tools=None)
             total_tokens += resp.total_tokens
             final_answer = resp.content.strip()
 

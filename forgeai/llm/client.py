@@ -426,8 +426,12 @@ class LLMClient:
                 system_parts.append(content)
             elif role == "assistant":
                 tcs = m.get("tool_calls") or []
-                native_parts = [tc["_gemini_part"] for tc in tcs if isinstance(tc, dict) and tc.get("_gemini_part")]
-                if native_parts and len(native_parts) == len(tcs):
+                native_parts = (
+                    [tc["_gemini_part"] for tc in tcs if isinstance(tc, dict) and tc.get("_gemini_part")]
+                    if tools
+                    else []
+                )
+                if tools and native_parts and len(native_parts) == len(tcs):
                     parts_out: list[dict[str, Any]] = []
                     if content:
                         parts_out.append({"text": content})
@@ -439,7 +443,8 @@ class LLMClient:
                     if tcs and not content:
                         names = ", ".join((tc.get("function") or {}).get("name", "tool") for tc in tcs)
                         content = f"[Calling tools: {names}]"
-                    contents.append({"role": "model", "parts": [{"text": content}]})
+                    if content:
+                        contents.append({"role": "model", "parts": [{"text": content}]})
             elif role == "tool":
                 if pending_native_fc:
                     fr_part = {
@@ -465,7 +470,7 @@ class LLMClient:
 
         gen_cfg: dict[str, Any] = {
             "temperature": temperature,
-            "maxOutputTokens": max_tokens,
+            "maxOutputTokens": max(max_tokens, 2048),
         }
         if json_mode and not tools:
             gen_cfg["responseMimeType"] = "application/json"
@@ -514,8 +519,12 @@ class LLMClient:
                     }
                 )
         usage = data.get("usageMetadata") or {}
+        joined_text = "\n".join(texts).strip()
+        if not joined_text and not tool_calls:
+            finish_reason = cand.get("finishReason") or "UNKNOWN"
+            raise ValueError(f"Gemini returned empty candidate (finishReason={finish_reason}).")
         return LLMResponse(
-            content="\n".join(texts).strip(),
+            content=joined_text,
             tool_calls=tool_calls,
             prompt_tokens=int(usage.get("promptTokenCount", 0)),
             completion_tokens=int(usage.get("candidatesTokenCount", 0)),

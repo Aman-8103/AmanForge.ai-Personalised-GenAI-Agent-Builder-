@@ -134,3 +134,22 @@ def test_gemini_multiturn_function_response_uses_user_role_and_preserves_signatu
     assert [c["role"] for c in second_contents] == ["user", "model", "user"]
     assert second_contents[1]["parts"][0]["thoughtSignature"] == "sig-abc-123"
     assert second_contents[2]["parts"][0]["functionResponse"]["name"] == "calculator"
+
+    # When tools=None (synthesis fallback), historical tool calls must downgrade cleanly to text
+    captured_payloads.clear()
+    responses_no_tools = iter(
+        [
+            {"candidates": [{"finishReason": "MALFORMED_FUNCTION_CALL", "content": {}}]},
+            {"candidates": [{"content": {"role": "model", "parts": [{"text": "Final synthesized answer."}]}}]},
+        ]
+    )
+
+    def _fake_post_retry(url: str, json: dict, timeout: int) -> _FakeResp:
+        captured_payloads.append(json)
+        return _FakeResp(next(responses_no_tools))
+
+    client.session.post = _fake_post_retry  # type: ignore[method-assign]
+    r3 = client.chat(msgs, tools=None)
+    assert r3.content == "Final synthesized answer."
+    assert len(captured_payloads) == 2
+    assert all("functionCall" not in p for turn in captured_payloads[0]["contents"] for p in turn["parts"])
