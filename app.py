@@ -9,6 +9,7 @@ import hmac
 import html
 import json
 import os
+import re
 import shutil
 import threading
 import time
@@ -56,7 +57,13 @@ def _get_access_pin() -> str:
 def _sync_secrets_and_session() -> None:
     """Populate per-session defaults cleanly without leaking global secrets across visitors."""
     if "user_session_id" not in st.session_state:
-        st.session_state.user_session_id = uuid.uuid4().hex[:10]
+        q_sid = str(st.query_params.get("sid", "")).strip()
+        if re.fullmatch(r"[a-zA-Z0-9_-]{6,32}", q_sid):
+            st.session_state.user_session_id = q_sid
+        else:
+            new_sid = uuid.uuid4().hex[:10]
+            st.session_state.user_session_id = new_sid
+            st.query_params["sid"] = new_sid
     if "pin_unlocked" not in st.session_state:
         st.session_state.pin_unlocked = False
 
@@ -931,6 +938,46 @@ elif page == "Build":
             st.code(tail, language="text")
 
     _render_live_build_status()
+
+    st.markdown("---")
+    with st.expander("Import Saved Agent (agent_definition.json + Docs)", expanded=False):
+        st.caption("Already downloaded an `agent_definition.json` earlier? Re-load it here without rebuilding.")
+        imp_json = st.file_uploader("Upload agent_definition.json", type=["json"], key="imp_agent_json")
+        imp_docs = st.file_uploader(
+            "Upload its Grounding Documents (.pdf, .csv, .txt, .md, .json)",
+            accept_multiple_files=True,
+            type=["pdf", "csv", "txt", "md", "json"],
+            key="imp_agent_docs",
+        )
+        if st.button("Import & Open in Chat", type="secondary", key="imp_agent_btn"):
+            if not imp_json or not imp_docs:
+                st.error("Please upload both `agent_definition.json` and its document files.")
+            else:
+                try:
+                    ad_obj = AgentDefinition.model_validate_json(imp_json.getvalue().decode("utf-8"))
+                    imp_root = ROOT / "runs" / sid / dt.datetime.now().strftime("imported_%Y%m%d_%H%M%S")
+                    imp_docs_dir = imp_root / "docs"
+                    imp_art_dir = imp_root / "artifacts"
+                    imp_docs_dir.mkdir(parents=True, exist_ok=True)
+                    imp_art_dir.mkdir(parents=True, exist_ok=True)
+                    for df in imp_docs:
+                        (imp_docs_dir / df.name).write_bytes(df.getvalue())
+                    ad_obj.docs_dir = str(imp_docs_dir)
+                    (imp_art_dir / "agent_definition.json").write_text(
+                        ad_obj.model_dump_json(indent=2),
+                        encoding="utf-8",
+                    )
+                    (imp_art_dir / "report.md").write_text(
+                        f"# {ad_obj.name} (Imported)\n\n"
+                        f"Restored from saved `agent_definition.json` with {len(imp_docs)} uploaded document(s).\n",
+                        encoding="utf-8",
+                    )
+                    st.session_state.chat_selected_id = ad_obj.agent_id
+                    st.session_state.results_selected_id = ad_obj.agent_id
+                    st.session_state.nav_page = "Chat"
+                    st.rerun()
+                except Exception as exc:
+                    st.error(f"Could not import agent_definition.json: {exc}")
 
 
 # ==================================================================
