@@ -195,17 +195,17 @@ class LLMClient:
                     json_mode = False
                     continue
                 if status in (429, 500, 502, 503, 504) and attempt < self.config.max_retries - 1:
-                    wait_s = min(30.0, 2.0 * (2 ** attempt))
+                    wait_s = min(65.0, 2.0 * (2 ** attempt))
                     if exc.response is not None:
                         ra = exc.response.headers.get("retry-after")
                         if ra:
                             try:
-                                wait_s = max(wait_s, min(45.0, float(ra) + 0.5))
+                                wait_s = max(wait_s, min(65.0, float(ra) + 0.5))
                             except ValueError:
                                 pass
-                        m_wait = re.search(r"try again in\s+(\d+(?:\.\d+)?)s", body, re.IGNORECASE)
+                        m_wait = re.search(r"(?:try again|retry)\s+in\s+(\d+(?:\.\d+)?)s", body, re.IGNORECASE)
                         if m_wait:
-                            wait_s = max(wait_s, min(45.0, float(m_wait.group(1)) + 0.5))
+                            wait_s = max(wait_s, min(65.0, float(m_wait.group(1)) + 0.5))
                     time.sleep(wait_s)
                     continue
                 raise RuntimeError(f"LLM HTTP {status} error: {body}") from exc
@@ -328,9 +328,11 @@ class LLMClient:
             "model": model,
             "messages": messages,
             "stream": False,
+            "think": False,
             "options": {
                 "temperature": temperature,
                 "num_predict": max_tokens,
+                "num_ctx": 8192,
             },
         }
         if tools:
@@ -338,7 +340,15 @@ class LLMClient:
         elif json_mode:
             payload["format"] = "json"
 
-        r = self.session.post(url, json=payload, timeout=self.config.request_timeout_sec)
+        is_local = any(h in url.lower() for h in ("localhost", "127.0.0.1"))
+        req_kwargs: dict[str, Any] = {"json": payload, "timeout": self.config.request_timeout_sec}
+        if is_local:
+            req_kwargs["proxies"] = {"http": None, "https": None}
+
+        r = self.session.post(url, **req_kwargs)
+        if r.status_code == 400 and "think" in payload:
+            payload.pop("think", None)
+            r = self.session.post(url, **req_kwargs)
         r.raise_for_status()
         data = r.json()
         msg = data.get("message") or {}
@@ -358,14 +368,40 @@ class LLMClient:
             )
         p_tok = int(data.get("prompt_eval_count", 0))
         c_tok = int(data.get("eval_count", 0))
+        raw_content = msg.get("content") or ""
+        clean_content = re.sub(r"<think>[\s\S]*?</think>", "", raw_content, flags=re.IGNORECASE).strip()
         return LLMResponse(
-            content=msg.get("content") or "",
+            content=clean_content,
             tool_calls=norm_tc,
             prompt_tokens=p_tok,
             completion_tokens=c_tok,
             total_tokens=p_tok + c_tok,
             model=data.get("model", model),
         )
+
+    @classmethod
+    def _sanitize_gemini_schema(cls, schema: Any) -> Any:
+        """Convert JSON Schema to Gemini OpenAPI 3.0 Schema subset (no additionalProperties or empty OBJECT)."""
+        if not isinstance(schema, dict):
+            return schema
+        unsupported = {"additionalProperties", "$schema", "$defs", "$ref", "default", "title"}
+        cleaned: dict[str, Any] = {k: v for k, v in schema.items() if k not in unsupported}
+
+        if cleaned.get("type") == "object":
+            props = cleaned.get("properties")
+            if not isinstance(props, dict) or not props:
+                desc = str(cleaned.get("description") or "").strip()
+                hint = "Pass as a JSON object string, e.g. '{\"column\": \"value\"}'."
+                return {
+                    "type": "string",
+                    "description": f"{desc} {hint}".strip() if desc else hint,
+                }
+            cleaned["properties"] = {
+                pk: cls._sanitize_gemini_schema(pv) for pk, pv in props.items()
+            }
+        elif cleaned.get("type") == "array" and "items" in cleaned:
+            cleaned["items"] = cls._sanitize_gemini_schema(cleaned["items"])
+        return cleaned
 
     def _call_gemini(
         self,
@@ -382,16 +418,44 @@ class LLMClient:
         )
         system_parts: list[str] = []
         contents: list[dict[str, Any]] = []
+        pending_native_fc = False
         for m in messages:
             role = m.get("role", "user")
             content = m.get("content") or ""
             if role == "system":
                 system_parts.append(content)
             elif role == "assistant":
-                contents.append({"role": "model", "parts": [{"text": content}]})
+                tcs = m.get("tool_calls") or []
+                native_parts = [tc["_gemini_part"] for tc in tcs if isinstance(tc, dict) and tc.get("_gemini_part")]
+                if native_parts and len(native_parts) == len(tcs):
+                    parts_out: list[dict[str, Any]] = []
+                    if content:
+                        parts_out.append({"text": content})
+                    parts_out.extend(native_parts)
+                    contents.append({"role": "model", "parts": parts_out})
+                    pending_native_fc = True
+                else:
+                    pending_native_fc = False
+                    if tcs and not content:
+                        names = ", ".join((tc.get("function") or {}).get("name", "tool") for tc in tcs)
+                        content = f"[Calling tools: {names}]"
+                    contents.append({"role": "model", "parts": [{"text": content}]})
             elif role == "tool":
-                contents.append({"role": "user", "parts": [{"text": f"[TOOL RESULT {m.get('name', '')}]: {content}"}]})
+                if pending_native_fc:
+                    fr_part = {
+                        "functionResponse": {
+                            "name": m.get("name", ""),
+                            "response": {"result": content},
+                        }
+                    }
+                    if contents and contents[-1].get("role") == "function":
+                        contents[-1]["parts"].append(fr_part)
+                    else:
+                        contents.append({"role": "function", "parts": [fr_part]})
+                else:
+                    contents.append({"role": "user", "parts": [{"text": f"[TOOL RESULT {m.get('name', '')}]: {content}"}]})
             else:
+                pending_native_fc = False
                 contents.append({"role": "user", "parts": [{"text": content}]})
 
         gen_cfg: dict[str, Any] = {
@@ -414,7 +478,7 @@ class LLMClient:
                         {
                             "name": t["function"]["name"],
                             "description": t["function"]["description"],
-                            "parameters": t["function"]["parameters"],
+                            "parameters": self._sanitize_gemini_schema(t["function"]["parameters"]),
                         }
                         for t in tools
                     ]
@@ -441,6 +505,7 @@ class LLMClient:
                             "name": fc.get("name", ""),
                             "arguments": fc.get("args", {}),
                         },
+                        "_gemini_part": p,
                     }
                 )
         usage = data.get("usageMetadata") or {}

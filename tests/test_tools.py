@@ -47,3 +47,22 @@ def test_tool_hygiene_strips_weather_from_hr_and_spares() -> None:
     assert spares_tools == ["csv_lookup", "calculator"]
     assert "open_meteo_weather" not in spares_tools
     assert any("open_meteo_weather" in n for n in s_notes)
+
+
+def test_gemini_schema_sanitization_and_json_string_filters(tmp_path: Path) -> None:
+    from forgeai.llm.client import LLMClient
+
+    reg = ToolRegistry(".")
+    schemas = reg.get_openai_schemas(["csv_lookup", "calculator"])
+    for s in schemas:
+        san = LLMClient._sanitize_gemini_schema(s["function"]["parameters"])
+        dumped = json.dumps(san)
+        assert "additionalProperties" not in dumped
+        if "column_filters" in san.get("properties", {}):
+            assert san["properties"]["column_filters"]["type"] == "string"
+
+    demo_dir = tmp_path / "spares"
+    build_demo2_docs(demo_dir)
+    res = run_csv_lookup(str(demo_dir / "docs"), query="SP-110 CO2", column_filters='{"hazardous": "yes"}')
+    assert res["total_matches"] == 1
+    assert res["returned_rows"][0]["part_id"] == "SP-110"

@@ -147,13 +147,20 @@ def run_csv_lookup(
     docs_dir: str,
     filename: str = "",
     query: str = "",
-    column_filters: dict[str, str] | None = None,
+    column_filters: dict[str, str] | str | None = None,
     limit: int = 10,
 ) -> dict[str, Any]:
     """Search, filter, and inspect rows from CSV files inside docs_dir."""
     root = Path(docs_dir)
     if not root.exists():
         return {"error": f"Docs directory not found: {docs_dir}"}
+
+    if isinstance(column_filters, str):
+        try:
+            parsed = json.loads(column_filters) if column_filters.strip() else {}
+            column_filters = parsed if isinstance(parsed, dict) else {}
+        except json.JSONDecodeError:
+            column_filters = {}
 
     csv_files = sorted(root.rglob("*.csv"))
     if not csv_files:
