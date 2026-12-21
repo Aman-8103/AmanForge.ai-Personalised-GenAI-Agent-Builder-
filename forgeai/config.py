@@ -22,7 +22,7 @@ class ForgeConfig:
     max_iterations: int = int(os.getenv("FORGEAI_MAX_ITERATIONS", "3"))
     token_budget: int = int(os.getenv("FORGEAI_TOKEN_BUDGET", "450000"))
     time_budget_sec: int = int(os.getenv("FORGEAI_TIME_BUDGET_SEC", "1500"))
-    request_timeout_sec: int = int(os.getenv("FORGEAI_REQUEST_TIMEOUT_SEC", "60"))
+    request_timeout_sec: int = int(os.getenv("FORGEAI_REQUEST_TIMEOUT_SEC", "180"))
     max_retries: int = int(os.getenv("FORGEAI_MAX_RETRIES", "6"))
 
     def effective_judge_model(self) -> str:
