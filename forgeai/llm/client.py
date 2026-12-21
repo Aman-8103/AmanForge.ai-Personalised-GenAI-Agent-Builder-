@@ -448,10 +448,15 @@ class LLMClient:
                             "response": {"result": content},
                         }
                     }
-                    if contents and contents[-1].get("role") == "function":
+                    if (
+                        contents
+                        and contents[-1].get("role") == "user"
+                        and contents[-1].get("parts")
+                        and "functionResponse" in contents[-1]["parts"][0]
+                    ):
                         contents[-1]["parts"].append(fr_part)
                     else:
-                        contents.append({"role": "function", "parts": [fr_part]})
+                        contents.append({"role": "user", "parts": [fr_part]})
                 else:
                     contents.append({"role": "user", "parts": [{"text": f"[TOOL RESULT {m.get('name', '')}]: {content}"}]})
             else:
@@ -493,7 +498,7 @@ class LLMClient:
         texts: list[str] = []
         tool_calls: list[dict[str, Any]] = []
         for idx, p in enumerate(parts):
-            if "text" in p:
+            if "text" in p and not p.get("thought"):
                 texts.append(p["text"])
             if "functionCall" in p:
                 fc = p["functionCall"]

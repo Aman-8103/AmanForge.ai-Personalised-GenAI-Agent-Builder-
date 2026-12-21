@@ -66,3 +66,71 @@ def test_gemini_schema_sanitization_and_json_string_filters(tmp_path: Path) -> N
     res = run_csv_lookup(str(demo_dir / "docs"), query="SP-110 CO2", column_filters='{"hazardous": "yes"}')
     assert res["total_matches"] == 1
     assert res["returned_rows"][0]["part_id"] == "SP-110"
+
+
+def test_gemini_multiturn_function_response_uses_user_role_and_preserves_signature() -> None:
+    from forgeai.config import ForgeConfig
+    from forgeai.llm.client import LLMClient
+
+    cfg = ForgeConfig(provider="gemini", api_key="test-key", model="gemini-3.5-flash-lite")
+    client = LLMClient(cfg)
+    captured_payloads: list[dict] = []
+
+    class _FakeResp:
+        def __init__(self, data: dict) -> None:
+            self._data = data
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict:
+            return self._data
+
+    responses = iter(
+        [
+            {
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {"text": "internal thought", "thought": True},
+                                {
+                                    "functionCall": {"name": "calculator", "args": {"expression": "2+2"}},
+                                    "thoughtSignature": "sig-abc-123",
+                                },
+                            ],
+                        }
+                    }
+                ],
+                "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 5, "totalTokenCount": 15},
+            },
+            {
+                "candidates": [{"content": {"role": "model", "parts": [{"text": "The answer is 4."}]}}],
+                "usageMetadata": {"promptTokenCount": 20, "candidatesTokenCount": 6, "totalTokenCount": 26},
+            },
+        ]
+    )
+
+    def _fake_post(url: str, json: dict, timeout: int) -> _FakeResp:
+        captured_payloads.append(json)
+        return _FakeResp(next(responses))
+
+    client.session.post = _fake_post  # type: ignore[method-assign]
+    reg = ToolRegistry(".")
+    tools = reg.get_openai_schemas(["calculator"])
+
+    msgs = [{"role": "user", "content": "What is 2+2?"}]
+    r1 = client.chat(msgs, tools=tools)
+    assert r1.content == ""
+    assert len(r1.tool_calls) == 1
+
+    msgs.append({"role": "assistant", "content": r1.content, "tool_calls": r1.tool_calls})
+    msgs.append({"role": "tool", "name": "calculator", "content": '{"result": 4}'})
+    r2 = client.chat(msgs, tools=tools)
+    assert r2.content == "The answer is 4."
+
+    second_contents = captured_payloads[1]["contents"]
+    assert [c["role"] for c in second_contents] == ["user", "model", "user"]
+    assert second_contents[1]["parts"][0]["thoughtSignature"] == "sig-abc-123"
+    assert second_contents[2]["parts"][0]["functionResponse"]["name"] == "calculator"
