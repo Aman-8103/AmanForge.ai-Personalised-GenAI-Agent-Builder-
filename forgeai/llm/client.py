@@ -440,9 +440,6 @@ class LLMClient:
                     pending_native_fc = True
                 else:
                     pending_native_fc = False
-                    if tcs and not content:
-                        names = ", ".join((tc.get("function") or {}).get("name", "tool") for tc in tcs)
-                        content = f"[Calling tools: {names}]"
                     if content:
                         contents.append({"role": "model", "parts": [{"text": content}]})
             elif role == "tool":
@@ -463,10 +460,19 @@ class LLMClient:
                     else:
                         contents.append({"role": "user", "parts": [fr_part]})
                 else:
-                    contents.append({"role": "user", "parts": [{"text": f"[TOOL RESULT {m.get('name', '')}]: {content}"}]})
+                    txt_part = {"text": f"[Verified Tool Output — {m.get('name', 'tool')}]: {content}"}
+                    if contents and contents[-1].get("role") == "user" and all("text" in p for p in contents[-1]["parts"]):
+                        contents[-1]["parts"].append(txt_part)
+                    else:
+                        contents.append({"role": "user", "parts": [txt_part]})
             else:
                 pending_native_fc = False
-                contents.append({"role": "user", "parts": [{"text": content}]})
+                if content:
+                    txt_part = {"text": content}
+                    if contents and contents[-1].get("role") == "user" and all("text" in p for p in contents[-1]["parts"]):
+                        contents[-1]["parts"].append(txt_part)
+                    else:
+                        contents.append({"role": "user", "parts": [txt_part]})
 
         gen_cfg: dict[str, Any] = {
             "temperature": temperature,

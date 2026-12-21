@@ -153,3 +153,4 @@ def test_gemini_multiturn_function_response_uses_user_role_and_preserves_signatu
     assert r3.content == "Final synthesized answer."
     assert len(captured_payloads) == 2
     assert all("functionCall" not in p for turn in captured_payloads[0]["contents"] for p in turn["parts"])
+    assert "[Calling tools:" not in json.dumps(captured_payloads[0]["contents"])
