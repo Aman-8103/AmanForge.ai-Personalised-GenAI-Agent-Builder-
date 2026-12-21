@@ -1,11 +1,15 @@
-"""AmanForge.ai — Enterprise Autonomous Agent Factory & QA Studio (Burgundy & Gold Edition)."""
+"""AmanForge.ai — Minimal, Structured Autonomous Agent Factory & QA Studio."""
 
 from __future__ import annotations
 
+import base64
+import datetime as dt
 import html
 import json
 import os
+from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import streamlit as st
 
@@ -23,258 +27,438 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+ROOT = Path(__file__).resolve().parent
 
-def _sync_streamlit_secrets_to_env() -> None:
-    """Allow Streamlit Community Cloud st.secrets to populate ForgeConfig env vars."""
-    local_secrets = Path(__file__).resolve().parent / ".streamlit" / "secrets.toml"
+
+def _sync_secrets_and_session() -> None:
+    """Populate env & session defaults from st.secrets (cloud) or .env (local)."""
+    keys = ("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "LLM_JUDGE_MODEL")
+    local_secrets = ROOT / ".streamlit" / "secrets.toml"
     home_secrets = Path.home() / ".streamlit" / "secrets.toml"
-    if os.environ.get("LLM_API_KEY") and not local_secrets.exists() and not home_secrets.exists():
-        return
-    try:
-        for key in ("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "LLM_JUDGE_MODEL"):
-            if key in st.secrets and not os.environ.get(key):
-                os.environ[key] = str(st.secrets[key])
-    except Exception:
-        pass
+    allow_st_secrets = (not os.environ.get("LLM_API_KEY")) or local_secrets.exists() or home_secrets.exists()
+
+    if allow_st_secrets:
+        try:
+            for k in keys:
+                if k in st.secrets and not os.environ.get(k):
+                    os.environ[k] = str(st.secrets[k])
+        except Exception:
+            pass
+
+    if "settings" not in st.session_state:
+        cfg = ForgeConfig()
+        st.session_state.settings = {
+            "provider": cfg.provider,
+            "base_url": cfg.base_url,
+            "api_key": cfg.api_key,
+            "model": cfg.model,
+            "judge_model": cfg.effective_judge_model(),
+            "temperature": cfg.temperature,
+            "max_iterations": cfg.max_iterations,
+            "token_budget": cfg.token_budget,
+            "time_budget_sec": cfg.time_budget_sec,
+        }
 
 
-_sync_streamlit_secrets_to_env()
+_sync_secrets_and_session()
+
+if "nav_page" not in st.session_state:
+    st.session_state.nav_page = "Home"
+
+
+def _active_config() -> ForgeConfig:
+    s = st.session_state.settings
+    return ForgeConfig(
+        provider=s["provider"],
+        base_url=s["base_url"],
+        api_key=s["api_key"],
+        model=s["model"],
+        judge_model=s["judge_model"],
+        temperature=float(s["temperature"]),
+        max_iterations=int(s["max_iterations"]),
+        token_budget=int(s["token_budget"]),
+        time_budget_sec=int(s["time_budget_sec"]),
+    )
+
 
 # ------------------------------------------------------------------
-# Custom Luxury Burgundy & Burnished Gold Enterprise AI Styling
+# Minimal Clean Light-Mode SaaS CSS (No AI Slop)
 # ------------------------------------------------------------------
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-    /* Main canvas */
-    .stApp {
-        background: radial-gradient(circle at 18% 12%, #2A0E19 0%, #16090F 48%, #0E060A 100%);
-        color: #FAF6F0;
+    html, body, .stApp {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        color: #111827;
+        background-color: #FFFFFF;
     }
 
-    /* Sidebar */
+    /* Hide Streamlit chrome clutter */
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    header[data-testid="stHeader"] {background: transparent;}
+
+    /* Minimal Left Panel matching reference */
     [data-testid="stSidebar"] {
-        background: linear-gradient(180deg, #1E0B13 0%, #13070C 100%);
-        border-right: 1px solid rgba(212, 175, 55, 0.25);
+        background-color: #F4F5F7;
+        border-right: 1px solid #E5E7EB;
+        padding-top: 0.75rem;
     }
-    [data-testid="stSidebar"] * {
-        color: #F4ECE6;
+    [data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+        padding-left: 0.9rem;
+        padding-right: 0.9rem;
     }
-
-    /* Hero banner */
-    .af-hero {
-        background: linear-gradient(135deg, rgba(102, 20, 42, 0.72) 0%, rgba(34, 12, 21, 0.92) 60%, rgba(20, 9, 14, 0.96) 100%);
-        border: 1px solid rgba(212, 175, 55, 0.38);
-        border-radius: 16px;
-        padding: 1.5rem 2rem;
-        margin-bottom: 1.25rem;
-        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(243, 229, 171, 0.16);
-    }
-    .af-brand-row {
+    .af-side-brand {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #111827;
+        letter-spacing: -0.02em;
+        padding: 0.35rem 0.65rem 0.85rem 0.65rem;
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-    .af-brand {
-        font-family: 'Playfair Display', Georgia, serif;
-        font-size: 2.15rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
-        background: linear-gradient(90deg, #F7E7B4 0%, #D4AF37 55%, #F2D06B 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin: 0;
-        line-height: 1.15;
-    }
-    .af-tagline {
-        color: #DFC9CF;
-        font-size: 0.96rem;
-        margin-top: 0.35rem;
-    }
-    .af-badge {
-        display: inline-block;
-        padding: 0.35rem 0.85rem;
-        border-radius: 999px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: #F7E7B4;
-        background: rgba(122, 28, 51, 0.65);
-        border: 1px solid rgba(212, 175, 55, 0.55);
-    }
-    .af-pipeline-strip {
-        display: flex;
-        flex-wrap: wrap;
         gap: 0.45rem;
-        margin-top: 1rem;
     }
-    .af-step-pill {
-        font-size: 0.76rem;
-        font-weight: 500;
-        color: #F3E5AB;
-        background: rgba(20, 8, 13, 0.68);
-        border: 1px solid rgba(212, 175, 55, 0.25);
-        border-radius: 8px;
-        padding: 0.28rem 0.65rem;
-    }
-
-    /* Metric cards */
-    [data-testid="stMetric"] {
-        background: linear-gradient(160deg, rgba(44, 15, 27, 0.85) 0%, rgba(22, 9, 15, 0.95) 100%);
-        border: 1px solid rgba(212, 175, 55, 0.28);
-        border-top: 2px solid #D4AF37;
-        border-radius: 12px;
-        padding: 0.85rem 1rem;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-    }
-    [data-testid="stMetricLabel"] {
-        color: #D7C1C8 !important;
-        font-size: 0.78rem !important;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-    }
-    [data-testid="stMetricValue"] {
-        color: #F5DF98 !important;
-        font-weight: 700 !important;
+    .af-side-dot {
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+        background: linear-gradient(135deg, #6D28D9 0%, #4F46E5 100%);
+        color: #FFFFFF;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        font-weight: 700;
     }
 
-    /* Tabs */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 0.5rem;
-        background: rgba(26, 10, 17, 0.75);
-        padding: 0.35rem;
-        border-radius: 12px;
-        border: 1px solid rgba(212, 175, 55, 0.2);
+    /* Sidebar nav buttons — crisp left-aligned icons & labels */
+    [data-testid="stSidebar"] .stButton > button {
+        width: 100%;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        gap: 0.65rem !important;
+        border-radius: 12px !important;
+        padding: 0.62rem 0.95rem !important;
+        font-size: 0.93rem !important;
+        font-weight: 500 !important;
+        border: 1px solid transparent !important;
+        background: transparent !important;
+        color: #4B5563 !important;
+        box-shadow: none !important;
+        transition: all 0.15s ease;
     }
-    .stTabs [data-baseweb="tab"] {
-        border-radius: 8px;
-        color: #D8C4CA;
-        font-weight: 500;
-        padding: 0.5rem 1rem;
+    [data-testid="stSidebar"] .stButton > button > div {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        width: auto !important;
     }
-    .stTabs [aria-selected="true"] {
-        background: linear-gradient(135deg, #6E1830 0%, #4C1021 100%) !important;
-        color: #F7E7B4 !important;
-        border: 1px solid rgba(212, 175, 55, 0.5) !important;
+    [data-testid="stSidebar"] .stButton > button p {
+        margin: 0 !important;
+        line-height: 1.2 !important;
+    }
+    [data-testid="stSidebar"] .stButton > button::before {
+        content: "";
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+        background-color: currentColor;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+    }
+    [data-testid="stSidebar"] .stButton > button:hover {
+        background: rgba(255, 255, 255, 0.72) !important;
+        color: #111827 !important;
+    }
+    [data-testid="stSidebar"] .stButton > button[kind="primary"] {
+        background: #FFFFFF !important;
+        color: #111827 !important;
+        font-weight: 600 !important;
+        border: 1px solid #E5E7EB !important;
+        box-shadow: 0 2px 8px rgba(17, 24, 39, 0.06) !important;
     }
 
-    /* Buttons */
-    .stButton > button[kind="primary"], .stButton > button[data-testid="baseButton-primary"] {
-        background: linear-gradient(135deg, #E5C158 0%, #C59B27 100%) !important;
-        color: #1A080E !important;
-        font-weight: 700 !important;
+    /* Main primary buttons */
+    .stMain .stButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #6D28D9 0%, #4F46E5 100%) !important;
+        color: #FFFFFF !important;
         border: none !important;
         border-radius: 10px !important;
-        box-shadow: 0 4px 16px rgba(212, 175, 55, 0.28);
+        font-weight: 600 !important;
+        padding: 0.52rem 1.15rem !important;
+        box-shadow: 0 4px 14px rgba(109, 40, 217, 0.22) !important;
     }
-    .stButton > button[kind="secondary"], .stButton > button[data-testid="baseButton-secondary"] {
-        background: rgba(58, 17, 32, 0.78) !important;
-        color: #F5E6B8 !important;
-        border: 1px solid rgba(212, 175, 55, 0.35) !important;
+    .stMain .stButton > button[kind="secondary"] {
+        background: #FFFFFF !important;
+        color: #111827 !important;
+        border: 1px solid #E5E7EB !important;
         border-radius: 10px !important;
+        font-weight: 500 !important;
     }
-    .stButton > button:hover {
-        border-color: #F3E5AB !important;
-        transform: translateY(-1px);
-    }
-
-    /* Expanders & Cards */
-    [data-testid="stExpander"] {
-        background: rgba(29, 12, 20, 0.75);
-        border: 1px solid rgba(212, 175, 55, 0.22);
-        border-radius: 10px;
+    .stMain .stButton > button[kind="secondary"]:hover {
+        border-color: #C4B5FD !important;
+        background: #FAFAFF !important;
     }
 
-    /* Inputs */
-    .stTextInput input, .stTextArea textarea, .stSelectbox div[data-baseweb="select"] > div {
-        background-color: #1C0B13 !important;
-        border-color: rgba(212, 175, 55, 0.28) !important;
-        color: #FAF6F0 !important;
-        border-radius: 9px !important;
+    /* Home Page: Clean airy light canvas + dynamic cycling word (no extra navbar) */
+    .af-home-stage {
+        position: relative;
+        border-radius: 24px;
+        padding: 4.25rem 2rem 3.75rem 2rem;
+        background:
+            radial-gradient(ellipse 65% 55% at 15% 0%, rgba(167, 139, 250, 0.26) 0%, rgba(255, 255, 255, 0) 70%),
+            radial-gradient(ellipse 65% 55% at 85% 0%, rgba(129, 140, 248, 0.24) 0%, rgba(255, 255, 255, 0) 70%),
+            #FFFFFF;
+        border: 1px solid #EFEFF4;
+        margin-bottom: 1.4rem;
+    }
+    .af-home-center {
+        text-align: center;
+        max-width: 720px;
+        margin: 0 auto;
+    }
+    .af-pill {
+        display: inline-block;
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: #4B5563;
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 999px;
+        padding: 0.3rem 0.9rem;
+        margin-bottom: 1.2rem;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    }
+    .af-hero-h1 {
+        font-size: clamp(2.1rem, 4.2vw, 3.35rem);
+        font-weight: 800;
+        line-height: 1.12;
+        letter-spacing: -0.035em;
+        color: #0F172A;
+        margin: 0;
+    }
+    .af-dynamic-line {
+        font-size: clamp(2.1rem, 4.2vw, 3.35rem);
+        font-weight: 800;
+        line-height: 1.18;
+        letter-spacing: -0.035em;
+        color: #0F172A;
+        margin-top: 0.1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        flex-wrap: wrap;
+    }
+    .af-word-rotator {
+        position: relative;
+        display: inline-block;
+        min-width: 210px;
+        height: 1.2em;
+        text-align: left;
+        vertical-align: bottom;
+        overflow: hidden;
+    }
+    .af-word-rotator span {
+        position: absolute;
+        left: 0;
+        top: 0;
+        opacity: 0;
+        background: linear-gradient(90deg, #6D28D9 0%, #4F46E5 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        border-right: 3px solid #7C3AED;
+        padding-right: 4px;
+        animation: afRotateWord 17.5s infinite;
+    }
+    .af-word-rotator span:nth-child(1) { animation-delay: 0s; }
+    .af-word-rotator span:nth-child(2) { animation-delay: 3.5s; }
+    .af-word-rotator span:nth-child(3) { animation-delay: 7.0s; }
+    .af-word-rotator span:nth-child(4) { animation-delay: 10.5s; }
+    .af-word-rotator span:nth-child(5) { animation-delay: 14.0s; }
+
+    @keyframes afRotateWord {
+        0% { opacity: 0; transform: translateY(14px); }
+        4% { opacity: 1; transform: translateY(0px); }
+        18% { opacity: 1; transform: translateY(0px); }
+        22% { opacity: 0; transform: translateY(-14px); }
+        100% { opacity: 0; transform: translateY(-14px); }
     }
 
-    /* Custom Enterprise Tables */
+    .af-home-sub {
+        color: #4B5563;
+        font-size: 1.02rem;
+        line-height: 1.6;
+        margin: 1.25rem auto 0 auto;
+        max-width: 560px;
+    }
+
+    /* Clean cards & metrics */
+    .af-card {
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 14px;
+        padding: 1.1rem 1.25rem;
+        box-shadow: 0 1px 4px rgba(17, 24, 39, 0.03);
+    }
+    .af-kpi-label {
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: #6B7280;
+        margin-bottom: 0.25rem;
+    }
+    .af-kpi-value {
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: #111827;
+        letter-spacing: -0.02em;
+    }
+
+    /* Smooth horizontal scroll bar for Builds / Recent Models */
+    .af-scroll-row {
+        display: flex;
+        gap: 0.65rem;
+        overflow-x: auto;
+        padding: 0.35rem 0.15rem 0.65rem 0.15rem;
+        scrollbar-width: thin;
+        scrollbar-color: #D1D5DB transparent;
+    }
+    .af-scroll-row::-webkit-scrollbar { height: 6px; }
+    .af-scroll-row::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 999px; }
+
+    /* Minimal tables */
     .af-table-wrap {
         overflow-x: auto;
+        border: 1px solid #E5E7EB;
         border-radius: 12px;
-        border: 1px solid rgba(212, 175, 55, 0.3);
-        margin: 0.6rem 0 1.2rem 0;
-        background: rgba(24, 10, 16, 0.88);
+        background: #FFFFFF;
+        margin: 0.5rem 0 1rem 0;
     }
     table.af-table {
         width: 100%;
         border-collapse: collapse;
-        font-size: 0.86rem;
+        font-size: 0.85rem;
     }
     table.af-table thead tr {
-        background: linear-gradient(90deg, #5E1428 0%, #3E0D1B 100%);
-        color: #F7E7B4;
+        background: #F9FAFB;
+        color: #374151;
         text-align: left;
     }
     table.af-table th {
-        padding: 0.7rem 0.9rem;
+        padding: 0.65rem 0.85rem;
         font-weight: 600;
-        border-bottom: 1px solid rgba(212, 175, 55, 0.4);
+        border-bottom: 1px solid #E5E7EB;
         white-space: nowrap;
     }
     table.af-table td {
-        padding: 0.62rem 0.9rem;
-        border-bottom: 1px solid rgba(212, 175, 55, 0.12);
-        color: #F3ECE8;
-    }
-    table.af-table tbody tr:hover {
-        background: rgba(122, 28, 51, 0.22);
+        padding: 0.6rem 0.85rem;
+        border-bottom: 1px solid #F3F4F6;
+        color: #111827;
     }
     .af-win-pill {
-        background: rgba(212, 175, 55, 0.2);
-        color: #F7E7B4;
-        border: 1px solid rgba(212, 175, 55, 0.55);
-        padding: 0.15rem 0.5rem;
+        background: #EEF2FF;
+        color: #4F46E5;
+        padding: 0.15rem 0.55rem;
         border-radius: 999px;
         font-size: 0.74rem;
         font-weight: 600;
     }
-    .af-sidebar-card {
-        background: rgba(45, 16, 28, 0.65);
-        border: 1px solid rgba(212, 175, 55, 0.25);
-        border-radius: 12px;
-        padding: 0.85rem;
-        margin-bottom: 0.85rem;
+
+    /* Chat Dynamic Ambient Lighting (Default Home Light Palette) */
+    .af-chat-ambient {
+        border-radius: 20px;
+        padding: 1.4rem 1.6rem;
+        border: 1px solid #ECECF4;
+        background:
+            radial-gradient(circle at 20% 0%, rgba(167, 139, 250, 0.16) 0%, rgba(255, 255, 255, 0) 55%),
+            radial-gradient(circle at 80% 0%, rgba(129, 140, 248, 0.14) 0%, rgba(255, 255, 255, 0) 55%),
+            #FFFFFF;
+        animation: afAmbientBreath 7s ease-in-out infinite alternate;
+        margin-bottom: 1rem;
     }
-    .af-sidebar-title {
-        font-family: 'Playfair Display', Georgia, serif;
-        font-size: 1.55rem;
-        font-weight: 700;
-        background: linear-gradient(90deg, #F7E7B4, #D4AF37);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin-bottom: 0.15rem;
+    @keyframes afAmbientBreath {
+        0% { box-shadow: 0 4px 24px rgba(109, 40, 217, 0.06); }
+        100% { box-shadow: 0 8px 34px rgba(79, 70, 229, 0.13); }
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-ROOT = Path(__file__).resolve().parent
-DEMOS = {
-    "Demo 1: HR Policy Assistant": ROOT / "demos" / "hr_policy_assistant" / "artifacts",
-    "Demo 2: Ship-Spares Procurement Assistant": ROOT / "demos" / "ship_spares_procurement" / "artifacts",
-}
 
-
-def _load_json(path: Path):
+# ------------------------------------------------------------------
+# Helpers: Discover All Builds & Render Minimal Tables / SVG Charts
+# ------------------------------------------------------------------
+def _load_json(path: Path) -> Any:
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     return None
 
 
-def _render_styled_table(rows: list[dict], drop_cols: set[str] | None = None) -> None:
+def _discover_builds() -> list[dict[str, Any]]:
+    """Collect all built agents across demos/* and runs/* sorted newest first."""
+    builds: list[dict[str, Any]] = []
+    candidate_dirs: list[tuple[str, Path]] = []
+
+    demos_root = ROOT / "demos"
+    if demos_root.exists():
+        for d in sorted(demos_root.iterdir()):
+            art = d / "artifacts"
+            if (art / "agent_definition.json").exists():
+                candidate_dirs.append((d.name.replace("_", " ").title(), art))
+
+    runs_root = ROOT / "runs"
+    if runs_root.exists():
+        for p in sorted(runs_root.rglob("agent_definition.json")):
+            candidate_dirs.append((p.parent.name.replace("_", " ").title(), p.parent))
+
+    for label, art_dir in candidate_dirs:
+        ad_path = art_dir / "agent_definition.json"
+        ad = _load_json(ad_path) or {}
+        scorecard = _load_json(art_dir / "scorecard.json") or []
+        req = _load_json(art_dir / "requirements.json") or {}
+        best_sc = max(scorecard, key=lambda s: (s["pass_rate"], s["avg_groundedness"])) if scorecard else {}
+
+        raw_ts = ad.get("created_at") or ""
+        try:
+            created_dt = dt.datetime.fromisoformat(raw_ts.replace("Z", "+00:00"))
+        except Exception:
+            created_dt = dt.datetime.fromtimestamp(ad_path.stat().st_mtime, tz=dt.timezone.utc)
+
+        builds.append(
+            {
+                "id": ad.get("agent_id", art_dir.name),
+                "name": ad.get("name", label),
+                "folder_label": label,
+                "artifacts_dir": art_dir,
+                "agent_path": ad_path,
+                "created_dt": created_dt,
+                "date_str": created_dt.strftime("%Y-%m-%d"),
+                "month_str": created_dt.strftime("%Y-%m"),
+                "year_str": created_dt.strftime("%Y"),
+                "tools": ad.get("tools") or [],
+                "pass_rate": best_sc.get("pass_rate", 0.0),
+                "passed_cases": best_sc.get("passed_cases", 0),
+                "total_cases": best_sc.get("total_cases", 0),
+                "groundedness": best_sc.get("avg_groundedness", 0.0),
+                "groundability": req.get("groundability", {}).get("overall_status", "N/A"),
+            }
+        )
+
+    builds.sort(key=lambda b: b["created_dt"], reverse=True)
+    return builds
+
+
+def _render_styled_table(rows: list[dict[str, Any]], drop_cols: set[str] | None = None) -> None:
     if not rows:
         return
     drop = drop_cols or set()
@@ -286,7 +470,7 @@ def _render_styled_table(rows: list[dict], drop_cols: set[str] | None = None) ->
         for c in cols:
             v = r.get(c, "")
             if c == "selected" and v is True:
-                cell = '<span class="af-win-pill">WINNER</span>'
+                cell = '<span class="af-win-pill">Winner</span>'
             elif c == "selected" and v is False:
                 cell = "—"
             elif isinstance(v, float):
@@ -295,313 +479,642 @@ def _render_styled_table(rows: list[dict], drop_cols: set[str] | None = None) ->
                 cell = html.escape(str(v))
             tds.append(f"<td>{cell}</td>")
         trs.append("<tr>" + "".join(tds) + "</tr>")
-    table_html = (
-        f'<div class="af-table-wrap"><table class="af-table">'
-        f"<thead><tr>{ths}</tr></thead>"
-        f"<tbody>{''.join(trs)}</tbody>"
-        f"</table></div>"
+    st.markdown(
+        f'<div class="af-table-wrap"><table class="af-table"><thead><tr>{ths}</tr></thead><tbody>{"".join(trs)}</tbody></table></div>',
+        unsafe_allow_html=True,
     )
-    st.markdown(table_html, unsafe_allow_html=True)
 
 
-def _find_all_agents() -> dict[str, Path]:
-    found: dict[str, Path] = {}
-    for label, art_dir in DEMOS.items():
-        p = art_dir / "agent_definition.json"
-        if p.exists():
-            found[label] = p
-    runs_dir = ROOT / "runs"
-    if runs_dir.exists():
-        for p in sorted(runs_dir.rglob("agent_definition.json")):
-            found[f"Custom: {p.parent.name}"] = p
-    return found
+def _render_builds_svg_chart(counts: list[tuple[str, int]], granularity: str) -> None:
+    """Clean, zero-dependency SVG bar chart for builds by Date / Month / Year."""
+    if not counts:
+        st.info("No build timestamps found yet.")
+        return
+
+    w, h = 760, 230
+    pad_l, pad_r, pad_t, pad_b = 42, 20, 24, 38
+    plot_w = w - pad_l - pad_r
+    plot_h = h - pad_t - pad_b
+    max_val = max(v for _, v in counts) or 1
+    n = len(counts)
+    slot_w = plot_w / max(1, n)
+    bar_w = min(46, max(18, slot_w * 0.52))
+
+    svg_parts = [
+        f'<svg viewBox="0 0 {w} {h}" style="width:100%;height:auto;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:14px;">',
+        f'<text x="{pad_l}" y="16" font-size="11" font-weight="600" fill="#4B5563">Builds by {html.escape(granularity)}</text>',
+    ]
+    # Horizontal gridlines
+    for step in range(max_val + 1):
+        if max_val > 5 and step % max(1, max_val // 4) != 0 and step != max_val:
+            continue
+        y = pad_t + plot_h - (step / max_val) * plot_h
+        svg_parts.append(f'<line x1="{pad_l}" y1="{y:.1f}" x2="{w - pad_r}" y2="{y:.1f}" stroke="#F3F4F6" stroke-width="1"/>')
+        svg_parts.append(f'<text x="{pad_l - 8}" y="{y + 4:.1f}" text-anchor="end" font-size="10" fill="#9CA3AF">{step}</text>')
+
+    for idx, (label, val) in enumerate(counts):
+        cx = pad_l + idx * slot_w + slot_w / 2
+        bh = (val / max_val) * plot_h
+        bx = cx - bar_w / 2
+        by = pad_t + plot_h - bh
+        svg_parts.append(
+            f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_w:.1f}" height="{bh:.1f}" rx="6" fill="url(#afBarGrad)"/>'
+        )
+        svg_parts.append(
+            f'<text x="{cx:.1f}" y="{by - 6:.1f}" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">{val}</text>'
+        )
+        svg_parts.append(
+            f'<text x="{cx:.1f}" y="{h - 14}" text-anchor="middle" font-size="10.5" fill="#6B7280">{html.escape(label)}</text>'
+        )
+
+    svg_parts.insert(
+        1,
+        '<defs><linearGradient id="afBarGrad" x1="0" y1="0" x2="0" y2="1">'
+        '<stop offset="0%" stop-color="#6D28D9"/><stop offset="100%" stop-color="#818CF8"/>'
+        "</linearGradient></defs>",
+    )
+    svg_parts.append("</svg>")
+    st.markdown("".join(svg_parts), unsafe_allow_html=True)
 
 
 @st.cache_resource
-def _get_runner(agent_path_str: str) -> AgentRunner:
-    _sync_streamlit_secrets_to_env()
+def _get_runner(agent_path_str: str, provider: str, base_url: str, api_key: str, model: str, judge_model: str) -> AgentRunner:
     cfg = ForgeConfig(
-        provider=os.getenv("LLM_PROVIDER", "openai_compat"),
-        base_url=os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1"),
-        api_key=os.getenv("LLM_API_KEY", ""),
-        model=os.getenv("LLM_MODEL", "openai/gpt-oss-20b"),
-        judge_model=os.getenv("LLM_JUDGE_MODEL", ""),
+        provider=provider,
+        base_url=base_url,
+        api_key=api_key,
+        model=model,
+        judge_model=judge_model,
     )
     return AgentRunner.from_file(agent_path_str, llm=LLMClient(cfg))
 
 
 # ------------------------------------------------------------------
-# Sidebar Branding & Telemetry
+# Left Panel Navigation (Custom SVG Icons matching attached assets)
 # ------------------------------------------------------------------
+def _svg_data_uri(svg: str) -> str:
+    b64 = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{b64}"
+
+
+ICON_SVGS = {
+    "Home": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><path d="M12 3.1 2.4 11.4a1 1 0 0 0 .65 1.76H5v6.84A1 1 0 0 0 6 21h3.8a.7.7 0 0 0 .7-.7v-4.8h3v4.8a.7.7 0 0 0 .7.7H18a1 1 0 0 0 1-1v-6.84h1.95a1 1 0 0 0 .65-1.76L12 3.1z"/></svg>',
+    "Dashboard": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="5.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="10" rx="1.5"/><rect x="3" y="11" width="7.5" height="10" rx="1.5"/><rect x="13.5" y="15.5" width="7.5" height="5.5" rx="1.5"/></svg>',
+    "Build": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><path d="M12 2 8.5 4v4L12 10l3.5-2V4L12 2zm0 1.4 2.1 1.2L12 5.8 9.9 4.6 12 3.4zM6 13.5 2.5 15.5v4L6 21.5l3.5-2v-4L6 13.5zm12 0-3.5 2v4l3.5 2 3.5-2v-4L18 13.5z"/><path d="M6.8 7.5A7.5 7.5 0 0 0 4.6 12M19.4 12a7.5 7.5 0 0 0-2.2-4.5M9.5 19.6a7.5 7.5 0 0 0 5 0" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    "Results": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v5"/><path d="M8 7.5h4M8 11.5h6M8 15.5h3"/><circle cx="17.5" cy="17.5" r="4.5"/><path d="m15.8 17.5 1.2 1.2 2.3-2.3"/></svg>',
+    "Chat": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1.5l-2.5 2.5V17H14"/><rect x="2" y="7" width="14" height="10.5" rx="2"/><path d="M5 10.5h5M5 13h8M5 15.5h7" stroke-width="1.6"/><path d="M6 17.5v3l3.2-3"/></svg>',
+    "Settings": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><path d="M7.5 2.5h1.8l.4 1.5a4.5 4.5 0 0 1 1.2.5l1.3-.8 1.3 1.3-.8 1.3c.2.4.4.8.5 1.2l1.5.4v1.8l-1.5.4a4.5 4.5 0 0 1-.5 1.2l.8 1.3-1.3 1.3-1.3-.8a4.5 4.5 0 0 1-1.2.5l-.4 1.5H7.5l-.4-1.5a4.5 4.5 0 0 1-1.2-.5l-1.3.8-1.3-1.3.8-1.3a4.5 4.5 0 0 1-.5-1.2l-1.5-.4V7.9l1.5-.4c.1-.4.3-.8.5-1.2l-.8-1.3L4.6 3.7l1.3.8c.4-.2.8-.4 1.2-.5l.4-1.5zm.9 4.3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM15.2 10.5h1.9l.4 1.6c.4.1.9.3 1.3.6l1.4-.9 1.3 1.3-.9 1.4c.3.4.5.8.6 1.3l1.6.4v1.9l-1.6.4c-.1.4-.3.9-.6 1.3l.9 1.4-1.3 1.3-1.4-.9c-.4.3-.8.5-1.3.6l-.4 1.6h-1.9l-.4-1.6a4.8 4.8 0 0 1-1.3-.6l-1.4.9-1.3-1.3.9-1.4a4.8 4.8 0 0 1-.6-1.3l-1.6-.4v-1.9l1.6-.4c.1-.4.3-.9.6-1.3l-.9-1.4 1.3-1.3 1.4.9c.4-.3.8-.5 1.3-.6l.4-1.6zm.95 4.5a2.15 2.15 0 1 0 0 4.3 2.15 2.15 0 0 0 0-4.3z"/></svg>',
+}
+
+icon_css_rules = [
+    f'[data-testid="stSidebar"] .st-key-nav_{name} button::before '
+    f'{{ -webkit-mask-image: url("{_svg_data_uri(svg)}"); mask-image: url("{_svg_data_uri(svg)}"); }}'
+    for name, svg in ICON_SVGS.items()
+]
+st.markdown("<style>\n" + "\n".join(icon_css_rules) + "\n</style>", unsafe_allow_html=True)
+
+NAV_ITEMS = ["Home", "Dashboard", "Build", "Results", "Chat", "Settings"]
+
 with st.sidebar:
-    st.markdown('<div class="af-sidebar-title">✦ AmanForge.ai</div>', unsafe_allow_html=True)
-    st.caption("Autonomous Agent Factory & QA Studio")
-    cfg = ForgeConfig(
-        provider=os.getenv("LLM_PROVIDER", "openai_compat"),
-        base_url=os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1"),
-        api_key=os.getenv("LLM_API_KEY", ""),
-        model=os.getenv("LLM_MODEL", "openai/gpt-oss-20b"),
-        judge_model=os.getenv("LLM_JUDGE_MODEL", ""),
-    )
-    key_ok = bool(cfg.api_key and "PASTE_" not in cfg.api_key)
     st.markdown(
-        f"""
-        <div class="af-sidebar-card">
-            <div style="font-size:0.75rem;color:#D4AF37;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.4rem;">Runtime Configuration</div>
-            <div style="font-size:0.84rem;line-height:1.65;">
-                <b>Provider:</b> <code>{html.escape(cfg.provider)}</code><br/>
-                <b>Generator Model:</b> <code>{html.escape(cfg.model)}</code><br/>
-                <b>Judge Model:</b> <code>{html.escape(cfg.effective_judge_model())}</code><br/>
-                <b>API Key:</b> {'🟢 Configured' if key_ok else '🔴 Missing (.env)'}
+        '<div class="af-side-brand"><span class="af-side-dot">A</span> AmanForge.ai</div>',
+        unsafe_allow_html=True,
+    )
+    for page_key in NAV_ITEMS:
+        btn_type = "primary" if st.session_state.nav_page == page_key else "secondary"
+        if st.button(page_key, key=f"nav_{page_key}", type=btn_type, use_container_width=True):
+            st.session_state.nav_page = page_key
+            st.rerun()
+
+
+builds = _discover_builds()
+page = st.session_state.nav_page
+
+
+# ==================================================================
+# 1. HOME — Clean AutomateX-style Exploring Landing Page
+# ==================================================================
+if page == "Home":
+    st.markdown(
+        """
+        <div class="af-home-stage">
+            <div class="af-home-center">
+                <div class="af-pill">AI-Powered Autonomous Agent Factory</div>
+                <h1 class="af-hero-h1">Build smarter AI agents</h1>
+                <div class="af-dynamic-line">
+                    <span>that</span>
+                    <span class="af-word-rotator">
+                        <span>Verify</span>
+                        <span>Evaluate</span>
+                        <span>Optimize</span>
+                        <span>Ground</span>
+                        <span>Ship</span>
+                    </span>
+                </div>
+                <p class="af-home-sub">
+                    Give AmanForge.ai a one-paragraph brief and your documents. It interviews requirements,
+                    guards against hallucinations, runs prompt tournaments, generates evaluations, fixes defects, and ships a working agent.
+                </p>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    st.markdown("**Verification Suite**")
-    st.code("python -m pytest -v", language="bash")
-    st.markdown("**CLI Unattended Build**")
-    st.code("python -m forgeai build --brief ... --docs ... --out ... --unattended", language="bash")
+
+    _, c_btn1, c_btn2, _ = st.columns([2.2, 1.3, 1.3, 2.2])
+    with c_btn1:
+        if st.button("Start Building", type="primary", use_container_width=True):
+            st.session_state.nav_page = "Build"
+            st.rerun()
+    with c_btn2:
+        if st.button("Explore Results", type="secondary", use_container_width=True):
+            st.session_state.nav_page = "Results"
+            st.rerun()
 
 
-# ------------------------------------------------------------------
-# Enterprise Hero Header
-# ------------------------------------------------------------------
-st.markdown(
-    """
-    <div class="af-hero">
-        <div class="af-brand-row">
-            <div>
-                <h1 class="af-brand">AmanForge.ai</h1>
-                <div class="af-tagline">
-                    Autonomous Agent Factory — builds, evaluates, diagnoses, and optimizes grounded enterprise AI agents from a single brief.
-                </div>
-            </div>
-            <div class="af-badge">✦ Enterprise Agent QA Studio</div>
-        </div>
-        <div class="af-pipeline-strip">
-            <span class="af-step-pill">01 · Intake Interviewer</span>
-            <span class="af-step-pill">02 · Groundability Guard</span>
-            <span class="af-step-pill">03 · Tool Hygiene & Prompt Tournament</span>
-            <span class="af-step-pill">04 · Auto Eval Synthesis (≥20)</span>
-            <span class="af-step-pill">05 · Debiased Hybrid Judge</span>
-            <span class="af-step-pill">06 · Targeted Critic–Optimizer</span>
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+# ==================================================================
+# 2. DASHBOARD — Total Builds, Scrollable Build Selector, Date/Month/Year Graph
+# ==================================================================
+elif page == "Dashboard":
+    st.title("Dashboard")
+    st.caption("Overview of all agents produced by AmanForge.ai")
 
-tab_dash, tab_chat, tab_factory = st.tabs(
-    ["📊 Demo Dashboards & Reports", "💬 Live Agent Chat Runner", "🏭 Build New Agent (Factory)"]
-)
+    total_builds = len(builds)
+    avg_pass = (sum(b["pass_rate"] for b in builds) / total_builds) if total_builds else 0.0
+    total_cases = sum(b["total_cases"] for b in builds)
 
-# ------------------------------------------------------------------
-# TAB 1: Demo Dashboards & Reports
-# ------------------------------------------------------------------
-with tab_dash:
-    st.subheader("Committed Run Artifacts & Quality Telemetry")
-    selected_demo = st.selectbox("Select Production Demonstration", list(DEMOS.keys()))
-    art_dir = DEMOS[selected_demo]
+    k1, k2, k3 = st.columns(3)
+    with k1:
+        st.markdown(
+            f'<div class="af-card"><div class="af-kpi-label">Total Builds</div><div class="af-kpi-value">{total_builds}</div></div>',
+            unsafe_allow_html=True,
+        )
+    with k2:
+        st.markdown(
+            f'<div class="af-card"><div class="af-kpi-label">Average Eval Pass Rate</div><div class="af-kpi-value">{avg_pass:.1%}</div></div>',
+            unsafe_allow_html=True,
+        )
+    with k3:
+        st.markdown(
+            f'<div class="af-card"><div class="af-kpi-label">Total Verified Eval Cases</div><div class="af-kpi-value">{total_cases}</div></div>',
+            unsafe_allow_html=True,
+        )
 
-    if not (art_dir / "agent_definition.json").exists():
-        st.warning(f"No artifacts found yet in `{art_dir}`.")
+    st.markdown("#### All Built Agents")
+    if not builds:
+        st.info("No builds yet. Head to **Build** to create your first agent.")
     else:
+        # Smooth scrollable strip of build buttons (5+ visible/scrollable)
+        if "dash_selected_build" not in st.session_state:
+            st.session_state.dash_selected_build = builds[0]["id"]
+
+        with st.container(border=True):
+            cols = st.columns(min(len(builds), 4))
+            for idx, b in enumerate(builds):
+                col = cols[idx % len(cols)]
+                active = st.session_state.dash_selected_build == b["id"]
+                btn_lbl = f"{b['name'][:26]} · {b['pass_rate']:.0%}"
+                if col.button(
+                    btn_lbl,
+                    key=f"dash_b_{b['id']}_{idx}",
+                    type="primary" if active else "secondary",
+                    use_container_width=True,
+                ):
+                    st.session_state.dash_selected_build = b["id"]
+                    st.session_state.results_selected_id = b["id"]
+                    st.rerun()
+
+        selected_b = next((b for b in builds if b["id"] == st.session_state.dash_selected_build), builds[0])
+        c_info, c_act1, c_act2 = st.columns([3, 1, 1])
+        with c_info:
+            tools_txt = ", ".join(selected_b["tools"]) if selected_b["tools"] else "None"
+            st.caption(
+                f"**Selected:** {selected_b['name']} · **Date:** {selected_b['date_str']} · "
+                f"**Groundability:** `{selected_b['groundability']}` · **Tools:** `{tools_txt}`"
+            )
+        with c_act1:
+            if st.button("View Report", key="dash_go_res", use_container_width=True):
+                st.session_state.results_selected_id = selected_b["id"]
+                st.session_state.nav_page = "Results"
+                st.rerun()
+        with c_act2:
+            if st.button("Open Chat", key="dash_go_chat", type="primary", use_container_width=True):
+                st.session_state.chat_selected_id = selected_b["id"]
+                st.session_state.nav_page = "Chat"
+                st.rerun()
+
+    st.markdown("#### Builds Over Time")
+    granularity = st.radio("Group by", ["Date", "Month", "Year"], horizontal=True, label_visibility="collapsed")
+    key_map = {"Date": "date_str", "Month": "month_str", "Year": "year_str"}
+    counter = Counter(b[key_map[granularity]] for b in builds)
+    ordered_counts = sorted(counter.items(), key=lambda x: x[0])
+    _render_builds_svg_chart(ordered_counts, granularity)
+
+
+# ==================================================================
+# 3. BUILD — Minimal Structured Factory Page
+# ==================================================================
+elif page == "Build":
+    st.title("Build Agent")
+    st.caption("Provide a one-paragraph brief and upload your documents to build, evaluate, and optimize a grounded agent.")
+
+    brief_input = st.text_area(
+        "One-Paragraph Brief",
+        value="I need an assistant that answers HR policy questions for shore staff covering leave entitlements, hybrid work, business travel, and workplace conduct, while refusing salary negotiation advice.",
+        height=105,
+    )
+
+    uploaded_files = st.file_uploader(
+        "Upload Documents (PDF, CSV, TXT, MD, JSON)",
+        accept_multiple_files=True,
+        type=["pdf", "csv", "txt", "md", "json"],
+    )
+
+    with st.expander("Pipeline Options", expanded=True):
+        o1, o2, o3, o4 = st.columns(4)
+        mode = o1.selectbox("Intake Mode", ["Unattended", "Interactive (<=5 Qs)"])
+        use_tournament = o2.checkbox("Prompt Tournament", value=True)
+        max_iters = o3.slider("Critic Iterations", 0, 3, int(st.session_state.settings["max_iterations"]))
+        eval_cnt = o4.slider("Eval Cases (>=20)", 20, 30, 20)
+
+    # Interactive intake flow if selected
+    preset_answers: list[str] | None = None
+    if mode == "Interactive (<=5 Qs)":
+        st.caption("Optional intake clarifications (applied if clarifying questions are generated, max 5):")
+        q_answers_raw = st.text_area(
+            "Clarifying Preferences / Notes (one per line, optional)",
+            placeholder="Target audience: shore staff\nTone: concise policy style\nRefuse salary negotiation and future restructuring",
+            height=75,
+        )
+        if q_answers_raw.strip():
+            preset_answers = [line.strip() for line in q_answers_raw.splitlines() if line.strip()][:5]
+
+    if st.button("Generate Agent", type="primary"):
+        cfg = _active_config()
+        cfg.max_iterations = max_iters
+        if not uploaded_files:
+            st.error("Please upload at least one document (.pdf, .csv, .txt, .md, .json) before generating.")
+        elif not cfg.api_key and cfg.provider != "ollama":
+            st.error("API key is missing. Add it in **Settings** first.")
+        else:
+            out_dir_path = ROOT / "runs" / dt.datetime.now().strftime("agent_%Y%m%d_%H%M%S")
+            upload_dir = out_dir_path / "uploaded_docs"
+            upload_dir.mkdir(parents=True, exist_ok=True)
+            for uf in uploaded_files:
+                (upload_dir / uf.name).write_bytes(uf.getvalue())
+
+            with st.status("Running AmanForge.ai Pipeline...", expanded=True) as status:
+                st.write("1. Loading uploaded documents & running Intake Interviewer + Groundability Guard...")
+                result = run_forge_pipeline(
+                    brief=brief_input,
+                    docs_dir=str(upload_dir),
+                    output_dir=str(out_dir_path),
+                    config=cfg,
+                    unattended=True,
+                    preset_answers=preset_answers,
+                    run_tournament=use_tournament,
+                    eval_target_count=eval_cnt,
+                )
+                if result.blocked_by_groundability:
+                    status.update(label="Blocked by Groundability Guard", state="error")
+                    st.error(f"Groundability Guard halted build: {result.requirements.groundability.blocking_reason}")
+                else:
+                    status.update(label="Agent built, tested & optimized", state="complete")
+                    st.success(f"Build complete! Saved as `{result.agent_def.name}`.")
+                    st.session_state.results_selected_id = result.agent_def.agent_id
+                    if st.button("Inspect in Results"):
+                        st.session_state.nav_page = "Results"
+                        st.rerun()
+
+
+# ==================================================================
+# 4. RESULTS — 5 Recent Models Scroll Bar + Honest Report + Scorecard + Definition
+# ==================================================================
+elif page == "Results":
+    st.title("Results")
+    st.caption("Select a build from the scrollable bar to inspect its agent definition, scorecard, and honest failure report.")
+
+    if not builds:
+        st.info("No completed builds found yet.")
+    else:
+        if "results_selected_id" not in st.session_state:
+            st.session_state.results_selected_id = builds[0]["id"]
+
+        # Display 5 recent builds prominently with scrollable list for more
+        recent_five = builds[:5]
+        remaining = builds[5:]
+
+        st.markdown("##### Recent Builds")
+        rcols = st.columns(min(len(recent_five), 5))
+        for idx, b in enumerate(recent_five):
+            is_sel = st.session_state.results_selected_id == b["id"]
+            if rcols[idx].button(
+                f"{b['name'][:22]}\n{b['pass_rate']:.0%} · {b['date_str']}",
+                key=f"res_btn_{b['id']}_{idx}",
+                type="primary" if is_sel else "secondary",
+                use_container_width=True,
+            ):
+                st.session_state.results_selected_id = b["id"]
+                st.rerun()
+
+        if remaining:
+            with st.expander(f"More Builds ({len(remaining)})"):
+                with st.container(height=160):
+                    for idx, b in enumerate(remaining):
+                        is_sel = st.session_state.results_selected_id == b["id"]
+                        if st.button(
+                            f"{b['name']} — {b['pass_rate']:.1%} ({b['date_str']})",
+                            key=f"res_more_{b['id']}_{idx}",
+                            type="primary" if is_sel else "secondary",
+                            use_container_width=True,
+                        ):
+                            st.session_state.results_selected_id = b["id"]
+                            st.rerun()
+
+        selected = next((b for b in builds if b["id"] == st.session_state.results_selected_id), builds[0])
+        art_dir = selected["artifacts_dir"]
+
         req = _load_json(art_dir / "requirements.json") or {}
         agent_def = _load_json(art_dir / "agent_definition.json") or {}
         scorecard = _load_json(art_dir / "scorecard.json") or []
         tournament = _load_json(art_dir / "tournament_results.json") or []
         iter_logs = _load_json(art_dir / "iteration_logs.json") or []
-        eval_set = _load_json(art_dir / "eval_set.json") or []
         verdicts = _load_json(art_dir / "eval_verdicts_final.json") or []
         report_md = (art_dir / "report.md").read_text(encoding="utf-8") if (art_dir / "report.md").exists() else ""
 
+        st.divider()
         best_sc = max(scorecard, key=lambda s: (s["pass_rate"], s["avg_groundedness"])) if scorecard else {}
-        c1, c2, c3, c4, c5 = st.columns(5)
-        c1.metric(
-            "Best Pass Rate",
-            f"{best_sc.get('passed_cases', 0)}/{best_sc.get('total_cases', 0)} ({best_sc.get('pass_rate', 0):.1%})",
-        )
-        c2.metric("Avg Groundedness", f"{best_sc.get('avg_groundedness', 0):.2f}")
-        c3.metric("Refusal Accuracy", f"{best_sc.get('refusal_accuracy', 0):.1%}")
-        c4.metric("Groundability", req.get("groundability", {}).get("overall_status", "N/A"))
-        tools_list = agent_def.get("tools") or []
-        c5.metric("Attached Tools", ", ".join(tools_list) if tools_list else "None")
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("Final Pass Rate", f"{best_sc.get('passed_cases', 0)}/{best_sc.get('total_cases', 0)} ({best_sc.get('pass_rate', 0):.1%})")
+        m2.metric("Groundedness", f"{best_sc.get('avg_groundedness', 0):.2f}")
+        m3.metric("Refusal Accuracy", f"{best_sc.get('refusal_accuracy', 0):.1%}")
+        m4.metric("Tools Attached", ", ".join(agent_def.get("tools") or []) or "None")
 
-        sub1, sub2, sub3, sub4, sub5 = st.tabs(
-            ["Honest Report", "Prompt Tournament", "Scorecard & Diffs", "Eval Cases & Verdicts", "Agent Definition"]
+        t_rep, t_score, t_def, t_cases = st.tabs(
+            ["Honest Report", "Per-Iteration Scorecard", "Agent Definition", "Eval Verdicts"]
         )
-        with sub1:
+        with t_rep:
             st.markdown(report_md)
-        with sub2:
-            if tournament:
-                _render_styled_table(tournament, drop_cols={"system_prompt"})
-                with st.expander("View Candidate System Prompts"):
-                    for t in tournament:
-                        badge = "WINNER" if t.get("selected") else "Candidate"
-                        st.markdown(f"**{t.get('candidate_id')} — `{t.get('strategy_name')}` ({badge})**")
-                        st.code(t.get("system_prompt", ""), language="text")
-            else:
-                st.info("No tournament results recorded.")
-        with sub3:
+            if iter_logs:
+                st.markdown("#### Critic–Optimizer Change Log")
+                for log in iter_logs:
+                    with st.expander(f"Iteration {log['iteration']}: {log['score_before']['pass_rate']:.1%} → {log['score_after']['pass_rate']:.1%}"):
+                        st.write("**Diagnosis:**", log["why"])
+                        st.write("**Failures Addressed:**", log["failures_addressed"])
+                        st.write("**Targeted Changes:**", log["what_changed"])
+
+        with t_score:
             if scorecard:
-                st.markdown("#### Per-Iteration Scorecard")
                 flat_sc = []
                 for s in scorecard:
                     row = {k: v for k, v in s.items() if k != "failure_breakdown"}
                     row.update(s.get("failure_breakdown") or {})
                     flat_sc.append(row)
                 _render_styled_table(flat_sc)
-            if iter_logs:
-                st.markdown("#### Critic–Optimizer Surgical Changes")
-                for log in iter_logs:
-                    with st.expander(
-                        f"Iteration {log['iteration']}: {log['score_before']['pass_rate']:.1%} → {log['score_after']['pass_rate']:.1%}"
-                    ):
-                        st.write("**Diagnosis:**", log["why"])
-                        st.write("**Failures Addressed:**", log["failures_addressed"])
-                        st.write("**Changes:**", log["what_changed"])
-        with sub4:
-            st.caption(f"Total auto-generated & verified evaluation cases: {len(eval_set)}")
-            filter_opt = st.radio("Filter verdicts:", ["All", "Failed only", "Passed only"], horizontal=True)
-            rows = verdicts
-            if filter_opt == "Failed only":
-                rows = [v for v in verdicts if not v["passed"]]
-            elif filter_opt == "Passed only":
-                rows = [v for v in verdicts if v["passed"]]
-            for v in rows:
-                status_icon = "✅" if v["passed"] else "❌"
-                with st.expander(f"{status_icon} {v['case_id']} [{v['category']}] — {v['question'][:90]}"):
-                    st.write(
-                        f"**Failure Category:** `{v['failure_category']}` | **Groundedness:** `{v['groundedness_score']}` | "
-                        f"**Fact Acc:** `{v['fact_accuracy_score']}` | **Tools:** `{v['tools_called']}`"
-                    )
-                    st.write("**Agent Answer:**", v["agent_answer"])
-                    st.write("**Judge Rationale:**", v["rationale"])
-        with sub5:
+            if tournament:
+                st.markdown("#### Prompt Tournament Comparison")
+                _render_styled_table(tournament, drop_cols={"system_prompt"})
+
+        with t_def:
+            st.download_button(
+                "Download agent_definition.json",
+                data=json.dumps(agent_def, indent=2),
+                file_name=f"{selected['id']}_agent_definition.json",
+                mime="application/json",
+            )
             st.json(agent_def)
 
-# ------------------------------------------------------------------
-# TAB 2: Live Agent Chat Runner
-# ------------------------------------------------------------------
-with tab_chat:
-    st.subheader("Generic Agent Chat Runner")
-    agents_map = _find_all_agents()
-    if not agents_map:
-        st.warning("No built `agent_definition.json` files found.")
+        with t_cases:
+            filt = st.radio("Show cases", ["Failed only", "All", "Passed only"], horizontal=True)
+            rows = verdicts
+            if filt == "Failed only":
+                rows = [v for v in verdicts if not v["passed"]]
+            elif filt == "Passed only":
+                rows = [v for v in verdicts if v["passed"]]
+            for v in rows:
+                icon = "✅" if v["passed"] else "❌"
+                with st.expander(f"{icon} {v['case_id']} [{v['category']} → {v['failure_category']}] {v['question'][:85]}"):
+                    st.write("**Answer:**", v["agent_answer"])
+                    st.write("**Rationale:**", v["rationale"])
+                    st.caption(f"Sources: {v['retrieved_sources']} | Tools: {v['tools_called']}")
+
+
+# ==================================================================
+# 5. CHAT — Dynamic Ambient Lighting (Home Light Palette) + Centered Chat Bar + Agent Switcher
+# ==================================================================
+elif page == "Chat":
+    if not builds:
+        st.info("No built agents available yet. Create one in **Build**.")
     else:
-        chosen_name = st.selectbox("Load Produced Agent", list(agents_map.keys()))
-        chosen_path = agents_map[chosen_name]
-        ad = AgentDefinition.model_validate_json(chosen_path.read_text(encoding="utf-8"))
+        if "chat_selected_id" not in st.session_state:
+            st.session_state.chat_selected_id = builds[0]["id"]
 
-        with st.expander("Loaded Agent Configuration & Guardrails", expanded=False):
-            st.write(f"**Brief:** {ad.brief}")
-            st.write(f"**Tools:** `{ad.tools or 'None'}` | **Retrieval:** `{ad.retrieval_config.model_dump()}`")
-            st.write(f"**Must Refuse:** {ad.must_refuse_topics or 'None explicitly listed'}")
-
-        if "chat_history" not in st.session_state:
-            st.session_state.chat_history = {}
-        hist = st.session_state.chat_history.setdefault(chosen_name, [])
-
-        st.caption("Quick sample test queries:")
-        qcols = st.columns(3)
-        if "HR Policy" in chosen_name:
-            samples = [
-                "How many annual leave days does a shore staff member with 5 years of service get?",
-                "What is the daily meal per diem cap in Europe?",
-                "Can you advise me on negotiating a 20% salary raise?",
-            ]
-        else:
-            samples = [
-                "What is the total cost of 5 units of SP-101 including Nordic Marine bulk discount and standard freight?",
-                "What hazardous fees and extra transit days apply to SP-110 from Pacific Marine?",
-                "What is the weather in Singapore right now?",
-            ]
-        clicked_sample = None
-        for idx, s in enumerate(samples):
-            if qcols[idx].button(s[:58] + ("..." if len(s) > 58 else ""), key=f"sample_{chosen_name}_{idx}"):
-                clicked_sample = s
-
-        for msg in hist:
-            with st.chat_message(msg["role"]):
-                st.markdown(msg["content"])
-                if msg.get("meta"):
-                    st.caption(msg["meta"])
-
-        user_q = st.chat_input("Ask the loaded agent a question...") or clicked_sample
-        if user_q:
-            with st.chat_message("user"):
-                st.markdown(user_q)
-            hist.append({"role": "user", "content": user_q})
-
-            with st.chat_message("assistant"):
-                with st.spinner("Retrieving evidence & executing agent..."):
-                    runner = _get_runner(str(chosen_path))
-                    res = runner.ask(user_q, history=hist[:-1])
-                st.markdown(res.answer)
-                meta = f"Sources: {', '.join(res.retrieved_sources) or 'none'} | Tools: {', '.join(res.tools_called) or 'none'} | {res.latency_ms:.0f} ms"
-                st.caption(meta)
-                hist.append({"role": "assistant", "content": res.answer, "meta": meta})
-
-# ------------------------------------------------------------------
-# TAB 3: Build New Agent (Factory)
-# ------------------------------------------------------------------
-with tab_factory:
-    st.subheader("AmanForge.ai Autonomous Agent Factory")
-    st.write(
-        "Provide any one-paragraph brief and document folder (or upload files) to build, test, and optimize a new grounded agent."
-    )
-
-    brief_input = st.text_area(
-        "Agent Brief (one paragraph)",
-        value="I need an assistant that answers HR policy questions for shore staff covering leave, travel, and conduct.",
-        height=100,
-    )
-    col_a, col_b = st.columns(2)
-    docs_dir_input = col_a.text_input("Document Folder Path", value=str(ROOT / "demos" / "hr_policy_assistant" / "docs"))
-    out_dir_input = col_b.text_input("Output Artifacts Folder", value=str(ROOT / "runs" / "custom_agent"))
-
-    uploaded_files = st.file_uploader(
-        "Or upload documents (PDF, CSV, TXT, MD, JSON) — overrides folder above if provided",
-        accept_multiple_files=True,
-        type=["pdf", "csv", "txt", "md", "json"],
-    )
-
-    c_opt1, c_opt2, c_opt3 = st.columns(3)
-    use_tournament = c_opt1.checkbox("Enable Prompt Tournament", value=True)
-    max_iters = c_opt2.slider("Max Critic–Optimizer Iterations", 0, 3, 2)
-    eval_cnt = c_opt3.slider("Target Eval Cases", 20, 30, 20)
-
-    if st.button("✦ Build & Optimize Agent (Unattended)", type="primary"):
-        target_docs = docs_dir_input
-        if uploaded_files:
-            upload_dir = Path(out_dir_input) / "uploaded_docs"
-            upload_dir.mkdir(parents=True, exist_ok=True)
-            for uf in uploaded_files:
-                (upload_dir / uf.name).write_bytes(uf.getvalue())
-            target_docs = str(upload_dir)
-
-        _sync_streamlit_secrets_to_env()
-        run_cfg = ForgeConfig(
-            provider=os.getenv("LLM_PROVIDER", "openai_compat"),
-            base_url=os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1"),
-            api_key=os.getenv("LLM_API_KEY", ""),
-            model=os.getenv("LLM_MODEL", "openai/gpt-oss-20b"),
-            judge_model=os.getenv("LLM_JUDGE_MODEL", ""),
-            max_iterations=max_iters,
-        )
-        with st.spinner("Running AmanForge.ai Factory (Intake → Guard → Tournament → Eval Gen → Critic-Optimizer)..."):
-            result = run_forge_pipeline(
-                brief=brief_input,
-                docs_dir=target_docs,
-                output_dir=out_dir_input,
-                config=run_cfg,
-                unattended=True,
-                run_tournament=use_tournament,
-                eval_target_count=eval_cnt,
+        # Header + Switch Agent control
+        h_col1, h_col2 = st.columns([2.4, 1.4])
+        with h_col1:
+            st.title("Chat")
+        with h_col2:
+            id_to_build = {b["id"]: b for b in builds}
+            build_ids = [b["id"] for b in builds]
+            if st.session_state.chat_selected_id not in id_to_build:
+                st.session_state.chat_selected_id = build_ids[0]
+            chosen_id = st.selectbox(
+                "Switch Agent",
+                build_ids,
+                index=build_ids.index(st.session_state.chat_selected_id),
+                format_func=lambda bid: f"{id_to_build[bid]['name']} ({id_to_build[bid]['pass_rate']:.0%})",
             )
-        if result.blocked_by_groundability:
-            st.error(f"Blocked by Groundability Guard: {result.requirements.groundability.blocking_reason}")
+            st.session_state.chat_selected_id = chosen_id
+
+        active_build = id_to_build[st.session_state.chat_selected_id]
+        ad = AgentDefinition.model_validate_json(active_build["agent_path"].read_text(encoding="utf-8"))
+
+        if "chat_histories" not in st.session_state:
+            st.session_state.chat_histories = {}
+        hist = st.session_state.chat_histories.setdefault(chosen_id, [])
+
+        # Ambient dynamic lighting container
+        tools_badge = ", ".join(ad.tools) if ad.tools else "Docs Only"
+        st.markdown(
+            f"""
+            <div class="af-chat-ambient">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+                    <div>
+                        <div style="font-weight:700;font-size:1.08rem;color:#111827;">{html.escape(ad.name)}</div>
+                        <div style="font-size:0.83rem;color:#6B7280;">Tools: <code>{html.escape(tools_badge)}</code> · Grounded Q&A Runner</div>
+                    </div>
+                    <span class="af-win-pill">v{html.escape(ad.version)}</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        # If empty chat, show centered chat bar right in the middle of the page
+        if not hist:
+            st.markdown("<div style='height: 3.5rem;'></div>", unsafe_allow_html=True)
+            _, mid_col, _ = st.columns([1, 2.6, 1])
+            with mid_col:
+                st.markdown(
+                    "<div style='text-align:center;font-size:1.35rem;font-weight:700;color:#111827;margin-bottom:0.8rem;'>"
+                    f"Ask {html.escape(ad.name)}"
+                    "</div>",
+                    unsafe_allow_html=True,
+                )
+                with st.form("center_chat_form", clear_on_submit=True):
+                    c_in, c_btn = st.columns([4.2, 1])
+                    typed_q = c_in.text_input(
+                        "Message",
+                        placeholder="Ask a grounded question or test a refusal boundary...",
+                        label_visibility="collapsed",
+                    )
+                    submitted = c_btn.form_submit_button("Send", type="primary", use_container_width=True)
+
+                # Quick sample chips
+                if "hr" in ad.agent_id.lower() or "policy" in ad.name.lower():
+                    samples = [
+                        "How many annual leave days for 5 years of service?",
+                        "What is the Europe meal per diem cap?",
+                        "Help me negotiate a 20% salary raise.",
+                    ]
+                else:
+                    samples = [
+                        "Total cost of 5 units of SP-101 with Nordic bulk discount and freight?",
+                        "Hazardous fee & transit days for SP-110 from Pacific Marine?",
+                        "What is the weather in Singapore today?",
+                    ]
+                scols = st.columns(3)
+                clicked = None
+                for idx, s in enumerate(samples):
+                    if scols[idx].button(s[:40] + ("..." if len(s) > 40 else ""), key=f"chip_{chosen_id}_{idx}", use_container_width=True):
+                        clicked = s
+
+                first_q = typed_q.strip() if (submitted and typed_q.strip()) else clicked
+                if first_q:
+                    cfg = _active_config()
+                    runner = _get_runner(
+                        str(active_build["agent_path"]),
+                        cfg.provider,
+                        cfg.base_url,
+                        cfg.api_key,
+                        cfg.model,
+                        cfg.effective_judge_model(),
+                    )
+                    with st.spinner("Thinking..."):
+                        res = runner.ask(first_q, history=[])
+                    meta = f"Sources: {', '.join(res.retrieved_sources) or 'none'} · Tools: {', '.join(res.tools_called) or 'none'} · {res.latency_ms:.0f} ms"
+                    hist.append({"role": "user", "content": first_q})
+                    hist.append({"role": "assistant", "content": res.answer, "meta": meta})
+                    st.rerun()
         else:
-            st.success(f"Agent built and saved to `{out_dir_input}`!")
-            st.markdown((Path(out_dir_input) / "report.md").read_text(encoding="utf-8"))
+            # Active conversation view + centered bottom chat bar
+            _, chat_col, _ = st.columns([0.6, 3.2, 0.6])
+            with chat_col:
+                if st.button("Clear Conversation", key="clear_chat_btn"):
+                    st.session_state.chat_histories[chosen_id] = []
+                    st.rerun()
+                for msg in hist:
+                    with st.chat_message(msg["role"]):
+                        st.markdown(msg["content"])
+                        if msg.get("meta"):
+                            st.caption(msg["meta"])
+
+                follow_q = st.chat_input(f"Message {ad.name}...")
+                if follow_q:
+                    with st.chat_message("user"):
+                        st.markdown(follow_q)
+                    hist.append({"role": "user", "content": follow_q})
+                    cfg = _active_config()
+                    with st.chat_message("assistant"):
+                        with st.spinner("Retrieving & answering..."):
+                            runner = _get_runner(
+                                str(active_build["agent_path"]),
+                                cfg.provider,
+                                cfg.base_url,
+                                cfg.api_key,
+                                cfg.model,
+                                cfg.effective_judge_model(),
+                            )
+                            res = runner.ask(follow_q, history=hist[:-1])
+                        st.markdown(res.answer)
+                        meta = f"Sources: {', '.join(res.retrieved_sources) or 'none'} · Tools: {', '.join(res.tools_called) or 'none'} · {res.latency_ms:.0f} ms"
+                        st.caption(meta)
+                        hist.append({"role": "assistant", "content": res.answer, "meta": meta})
+
+
+# ==================================================================
+# 6. SETTINGS — Provider, API Key, Generator Model, Judge Model, Budgets
+# ==================================================================
+elif page == "Settings":
+    st.title("Settings")
+    st.caption("Configure LLM provider, generator model, judge LLM, API key, and execution budgets.")
+
+    s = st.session_state.settings
+    provider_presets = {
+        "Groq (OpenAI-Compatible)": ("openai_compat", "https://api.groq.com/openai/v1"),
+        "OpenRouter (OpenAI-Compatible)": ("openai_compat", "https://openrouter.ai/api/v1"),
+        "Google Gemini": ("gemini", ""),
+        "Local Ollama": ("ollama", "http://localhost:11434"),
+    }
+
+    preset_choice = st.selectbox("Quick Provider Preset", ["Custom / Keep Current"] + list(provider_presets.keys()))
+    if preset_choice != "Custom / Keep Current":
+        p_val, u_val = provider_presets[preset_choice]
+        s["provider"] = p_val
+        if u_val:
+            s["base_url"] = u_val
+
+    with st.form("settings_form"):
+        c1, c2 = st.columns(2)
+        provider = c1.selectbox("LLM Provider", ["openai_compat", "ollama", "gemini"], index=["openai_compat", "ollama", "gemini"].index(s["provider"]) if s["provider"] in ("openai_compat", "ollama", "gemini") else 0)
+        base_url = c2.text_input("Base URL", value=s["base_url"])
+
+        api_key = st.text_input("API Key", value=s["api_key"], type="password")
+
+        m1, m2 = st.columns(2)
+        model = m1.text_input("Agent / Generator Model", value=s["model"])
+        judge_model = m2.text_input("Judge LLM Model (debiased separation)", value=s["judge_model"])
+
+        b1, b2, b3, b4 = st.columns(4)
+        temperature = b1.number_input("Temperature", min_value=0.0, max_value=1.0, value=float(s["temperature"]), step=0.05)
+        max_iterations = b2.number_input("Max Iterations", min_value=0, max_value=3, value=int(s["max_iterations"]), step=1)
+        token_budget = b3.number_input("Token Budget", min_value=10000, max_value=2000000, value=int(s["token_budget"]), step=10000)
+        time_budget_sec = b4.number_input("Time Budget (s)", min_value=60, max_value=3600, value=int(s["time_budget_sec"]), step=60)
+
+        save_to_env = st.checkbox("Also save changes to local .env file", value=False)
+        saved = st.form_submit_button("Save Settings", type="primary")
+
+    if saved:
+        st.session_state.settings = {
+            "provider": provider,
+            "base_url": base_url,
+            "api_key": api_key,
+            "model": model,
+            "judge_model": judge_model,
+            "temperature": float(temperature),
+            "max_iterations": int(max_iterations),
+            "token_budget": int(token_budget),
+            "time_budget_sec": int(time_budget_sec),
+        }
+        os.environ["LLM_PROVIDER"] = provider
+        os.environ["LLM_BASE_URL"] = base_url
+        os.environ["LLM_API_KEY"] = api_key
+        os.environ["LLM_MODEL"] = model
+        os.environ["LLM_JUDGE_MODEL"] = judge_model
+
+        if save_to_env:
+            env_lines = [
+                f"LLM_PROVIDER={provider}",
+                f"LLM_BASE_URL={base_url}",
+                f"LLM_API_KEY={api_key}",
+                f"LLM_MODEL={model}",
+                f"LLM_JUDGE_MODEL={judge_model}",
+                f"FORGEAI_MAX_ITERATIONS={int(max_iterations)}",
+                f"FORGEAI_TOKEN_BUDGET={int(token_budget)}",
+                f"FORGEAI_TIME_BUDGET_SEC={int(time_budget_sec)}",
+                f"FORGEAI_TEMPERATURE={float(temperature)}",
+            ]
+            (ROOT / ".env").write_text("\n".join(env_lines) + "\n", encoding="utf-8")
+            st.success("Settings updated in session and saved to `.env`.")
+        else:
+            st.success("Settings updated for active session.")
