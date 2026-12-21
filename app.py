@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import datetime as dt
+import hmac
 import html
 import json
 import os
+import shutil
+import threading
+import time
+import uuid
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -30,29 +36,50 @@ st.set_page_config(
 ROOT = Path(__file__).resolve().parent
 
 
-def _sync_secrets_and_session() -> None:
-    """Populate env & session defaults from st.secrets (cloud) or .env (local)."""
-    keys = ("LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "LLM_JUDGE_MODEL")
+def _read_secret_or_env(key: str, default: str = "") -> str:
     local_secrets = ROOT / ".streamlit" / "secrets.toml"
     home_secrets = Path.home() / ".streamlit" / "secrets.toml"
     allow_st_secrets = (not os.environ.get("LLM_API_KEY")) or local_secrets.exists() or home_secrets.exists()
-
     if allow_st_secrets:
         try:
-            for k in keys:
-                if k in st.secrets and not os.environ.get(k):
-                    os.environ[k] = str(st.secrets[k])
+            if key in st.secrets:
+                return str(st.secrets[key])
         except Exception:
             pass
+    return os.environ.get(key, default)
+
+
+def _get_access_pin() -> str:
+    return _read_secret_or_env("APP_ACCESS_PIN", "").strip()
+
+
+def _sync_secrets_and_session() -> None:
+    """Populate per-session defaults cleanly without leaking global secrets across visitors."""
+    if "user_session_id" not in st.session_state:
+        st.session_state.user_session_id = uuid.uuid4().hex[:10]
+    if "pin_unlocked" not in st.session_state:
+        st.session_state.pin_unlocked = False
+
+    for k in ("LLM_PROVIDER", "LLM_BASE_URL", "LLM_MODEL", "LLM_JUDGE_MODEL"):
+        val = _read_secret_or_env(k)
+        if val and not os.environ.get(k):
+            os.environ[k] = val
+
+    pin_required = bool(_get_access_pin())
+    if not pin_required:
+        cloud_key = _read_secret_or_env("LLM_API_KEY")
+        if cloud_key and not os.environ.get("LLM_API_KEY"):
+            os.environ["LLM_API_KEY"] = cloud_key
 
     if "settings" not in st.session_state:
         cfg = ForgeConfig()
         st.session_state.settings = {
-            "provider": cfg.provider,
-            "base_url": cfg.base_url,
-            "api_key": cfg.api_key,
-            "model": cfg.model,
-            "judge_model": cfg.effective_judge_model(),
+            "provider": _read_secret_or_env("LLM_PROVIDER", cfg.provider),
+            "base_url": _read_secret_or_env("LLM_BASE_URL", cfg.base_url),
+            # Never prefill cloud secret into session input when APP_ACCESS_PIN is active
+            "api_key": "" if pin_required else _read_secret_or_env("LLM_API_KEY", cfg.api_key),
+            "model": _read_secret_or_env("LLM_MODEL", cfg.model),
+            "judge_model": _read_secret_or_env("LLM_JUDGE_MODEL", cfg.effective_judge_model()),
             "temperature": cfg.temperature,
             "max_iterations": cfg.max_iterations,
             "token_budget": cfg.token_budget,
@@ -66,12 +93,24 @@ if "nav_page" not in st.session_state:
     st.session_state.nav_page = "Home"
 
 
+def _effective_api_key() -> str:
+    user_key = st.session_state.settings.get("api_key", "").strip()
+    if user_key:
+        return user_key
+    pin = _get_access_pin()
+    if not pin:
+        return _read_secret_or_env("LLM_API_KEY", "")
+    if st.session_state.get("pin_unlocked"):
+        return _read_secret_or_env("LLM_API_KEY", "")
+    return ""
+
+
 def _active_config() -> ForgeConfig:
     s = st.session_state.settings
     return ForgeConfig(
         provider=s["provider"],
         base_url=s["base_url"],
-        api_key=s["api_key"],
+        api_key=_effective_api_key(),
         model=s["model"],
         judge_model=s["judge_model"],
         temperature=float(s["temperature"]),
@@ -404,24 +443,24 @@ def _load_json(path: Path) -> Any:
     return None
 
 
-def _discover_builds() -> list[dict[str, Any]]:
-    """Collect all built agents across demos/* and runs/* sorted newest first."""
+def _discover_builds(session_id: str) -> list[dict[str, Any]]:
+    """Collect committed demos + ONLY this browser session's custom builds."""
     builds: list[dict[str, Any]] = []
-    candidate_dirs: list[tuple[str, Path]] = []
+    candidate_dirs: list[tuple[str, Path, bool]] = []
 
     demos_root = ROOT / "demos"
     if demos_root.exists():
         for d in sorted(demos_root.iterdir()):
             art = d / "artifacts"
             if (art / "agent_definition.json").exists():
-                candidate_dirs.append((d.name.replace("_", " ").title(), art))
+                candidate_dirs.append((d.name.replace("_", " ").title(), art, True))
 
-    runs_root = ROOT / "runs"
-    if runs_root.exists():
-        for p in sorted(runs_root.rglob("agent_definition.json")):
-            candidate_dirs.append((p.parent.name.replace("_", " ").title(), p.parent))
+    session_runs = ROOT / "runs" / session_id
+    if session_runs.exists():
+        for p in sorted(session_runs.rglob("agent_definition.json")):
+            candidate_dirs.append((p.parent.name.replace("_", " ").title(), p.parent, False))
 
-    for label, art_dir in candidate_dirs:
+    for label, art_dir, is_demo in candidate_dirs:
         ad_path = art_dir / "agent_definition.json"
         ad = _load_json(ad_path) or {}
         scorecard = _load_json(art_dir / "scorecard.json") or []
@@ -441,6 +480,7 @@ def _discover_builds() -> list[dict[str, Any]]:
                 "folder_label": label,
                 "artifacts_dir": art_dir,
                 "agent_path": ad_path,
+                "is_demo": is_demo,
                 "created_dt": created_dt,
                 "date_str": created_dt.strftime("%Y-%m-%d"),
                 "month_str": created_dt.strftime("%Y-%m"),
@@ -538,6 +578,64 @@ def _render_builds_svg_chart(counts: list[tuple[str, int]], granularity: str) ->
 
 
 @st.cache_resource
+def _get_job_store() -> dict[str, Any]:
+    return {}
+
+
+def _start_background_build(
+    session_id: str,
+    brief: str,
+    docs_dir: str,
+    out_dir: str,
+    cfg: ForgeConfig,
+    preset_answers: list[str] | None,
+    use_tournament: bool,
+    eval_cnt: int,
+) -> None:
+    store = _get_job_store()
+    log_path = Path(out_dir) / "build.log"
+    job: dict[str, Any] = {
+        "status": "running",
+        "out_dir": out_dir,
+        "log_path": str(log_path),
+        "started_at": time.time(),
+        "agent_id": None,
+        "agent_name": None,
+        "error": None,
+        "blocked_reason": None,
+    }
+    store[session_id] = job
+
+    def _worker() -> None:
+        try:
+            with open(log_path, "w", encoding="utf-8", buffering=1) as log_f:
+                with contextlib.redirect_stdout(log_f), contextlib.redirect_stderr(log_f):
+                    result = run_forge_pipeline(
+                        brief=brief,
+                        docs_dir=docs_dir,
+                        output_dir=out_dir,
+                        config=cfg,
+                        unattended=True,
+                        preset_answers=preset_answers,
+                        run_tournament=use_tournament,
+                        eval_target_count=eval_cnt,
+                    )
+            if result.blocked_by_groundability:
+                job["status"] = "blocked"
+                job["blocked_reason"] = result.requirements.groundability.blocking_reason
+            else:
+                job["status"] = "complete"
+                job["agent_id"] = result.agent_def.agent_id
+                job["agent_name"] = result.agent_def.name
+        except Exception as exc:
+            job["status"] = "error"
+            job["error"] = str(exc)
+
+    t = threading.Thread(target=_worker, daemon=True)
+    t.start()
+
+
+@st.cache_resource
 def _get_runner(agent_path_str: str, provider: str, base_url: str, api_key: str, model: str, judge_model: str) -> AgentRunner:
     cfg = ForgeConfig(
         provider=provider,
@@ -586,8 +684,13 @@ with st.sidebar:
             st.session_state.nav_page = page_key
             st.rerun()
 
+    sid = st.session_state.user_session_id
+    job_now = _get_job_store().get(sid)
+    if job_now and job_now.get("status") == "running":
+        st.caption("● Build running in background...")
 
-builds = _discover_builds()
+
+builds = _discover_builds(st.session_state.user_session_id)
 page = st.session_state.nav_page
 
 
@@ -749,42 +852,85 @@ elif page == "Build":
         if q_answers_raw.strip():
             preset_answers = [line.strip() for line in q_answers_raw.splitlines() if line.strip()][:5]
 
-    if st.button("Generate Agent", type="primary"):
+    sid = st.session_state.user_session_id
+    job_store = _get_job_store()
+    active_job = job_store.get(sid)
+    is_running = bool(active_job and active_job.get("status") == "running")
+
+    # Inline PIN unlock when Cloud Secret protection is active
+    if _get_access_pin() and not _effective_api_key() and st.session_state.settings.get("provider") != "ollama":
+        with st.container(border=True):
+            st.warning("Cloud API key is protected. Enter the Access PIN or add your own API key in **Settings**.")
+            pin_in = st.text_input("Access PIN", type="password", key="build_pin_input")
+            if st.button("Unlock Cloud Key", key="build_pin_btn"):
+                if hmac.compare_digest(pin_in.strip(), _get_access_pin()):
+                    st.session_state.pin_unlocked = True
+                    st.rerun()
+                else:
+                    st.error("Invalid PIN.")
+
+    if st.button("Generate Agent", type="primary", disabled=is_running):
         cfg = _active_config()
         cfg.max_iterations = max_iters
         if not uploaded_files:
             st.error("Please upload at least one document (.pdf, .csv, .txt, .md, .json) before generating.")
         elif not cfg.api_key and cfg.provider != "ollama":
-            st.error("API key is missing. Add it in **Settings** first.")
+            st.error("API key is locked/missing. Enter Access PIN above or add your own key in **Settings**.")
         else:
-            out_dir_path = ROOT / "runs" / dt.datetime.now().strftime("agent_%Y%m%d_%H%M%S")
+            out_dir_path = ROOT / "runs" / sid / dt.datetime.now().strftime("agent_%Y%m%d_%H%M%S")
             upload_dir = out_dir_path / "uploaded_docs"
             upload_dir.mkdir(parents=True, exist_ok=True)
             for uf in uploaded_files:
                 (upload_dir / uf.name).write_bytes(uf.getvalue())
 
-            with st.status("Running AmanForge.ai Pipeline...", expanded=True) as status:
-                st.write("1. Loading uploaded documents & running Intake Interviewer + Groundability Guard...")
-                result = run_forge_pipeline(
-                    brief=brief_input,
-                    docs_dir=str(upload_dir),
-                    output_dir=str(out_dir_path),
-                    config=cfg,
-                    unattended=True,
-                    preset_answers=preset_answers,
-                    run_tournament=use_tournament,
-                    eval_target_count=eval_cnt,
-                )
-                if result.blocked_by_groundability:
-                    status.update(label="Blocked by Groundability Guard", state="error")
-                    st.error(f"Groundability Guard halted build: {result.requirements.groundability.blocking_reason}")
-                else:
-                    status.update(label="Agent built, tested & optimized", state="complete")
-                    st.success(f"Build complete! Saved as `{result.agent_def.name}`.")
-                    st.session_state.results_selected_id = result.agent_def.agent_id
-                    if st.button("Inspect in Results"):
-                        st.session_state.nav_page = "Results"
-                        st.rerun()
+            _start_background_build(
+                session_id=sid,
+                brief=brief_input,
+                docs_dir=str(upload_dir),
+                out_dir=str(out_dir_path),
+                cfg=cfg,
+                preset_answers=preset_answers,
+                use_tournament=use_tournament,
+                eval_cnt=eval_cnt,
+            )
+            st.rerun()
+
+    @st.fragment(run_every=3)
+    def _render_live_build_status() -> None:
+        job = _get_job_store().get(st.session_state.user_session_id)
+        if not job:
+            return
+        elapsed = int(time.time() - job["started_at"])
+        lp = Path(job["log_path"])
+        log_txt = lp.read_text(encoding="utf-8", errors="replace") if lp.exists() else "Starting pipeline..."
+        tail = "\n".join(log_txt.strip().splitlines()[-14:]) or "Initializing..."
+
+        if job["status"] == "running":
+            st.info(f"Build running in background ({elapsed}s elapsed) — you can safely switch pages and come back anytime.")
+            st.code(tail, language="text")
+        elif job["status"] == "complete":
+            st.success(f"Build complete! Saved as `{job['agent_name']}`.")
+            st.code(tail, language="text")
+            c_res, c_chat, c_clr = st.columns([1.2, 1.2, 1])
+            if c_res.button("Inspect in Results", type="primary", key="bg_go_res"):
+                st.session_state.results_selected_id = job["agent_id"]
+                st.session_state.nav_page = "Results"
+                st.rerun()
+            if c_chat.button("Open in Chat", type="secondary", key="bg_go_chat"):
+                st.session_state.chat_selected_id = job["agent_id"]
+                st.session_state.nav_page = "Chat"
+                st.rerun()
+            if c_clr.button("Dismiss", key="bg_clear_done"):
+                _get_job_store().pop(st.session_state.user_session_id, None)
+                st.rerun()
+        elif job["status"] == "blocked":
+            st.error(f"Groundability Guard halted build: {job['blocked_reason']}")
+            st.code(tail, language="text")
+        elif job["status"] == "error":
+            st.error(f"Build failed: {job['error']}")
+            st.code(tail, language="text")
+
+    _render_live_build_status()
 
 
 # ==================================================================
@@ -833,6 +979,14 @@ elif page == "Results":
 
         selected = next((b for b in builds if b["id"] == st.session_state.results_selected_id), builds[0])
         art_dir = selected["artifacts_dir"]
+
+        if not selected.get("is_demo", True):
+            _, del_col = st.columns([4.5, 1])
+            if del_col.button("Delete Build", key=f"del_{selected['id']}", type="secondary", use_container_width=True):
+                shutil.rmtree(art_dir, ignore_errors=True)
+                st.session_state.pop("results_selected_id", None)
+                st.session_state.pop("chat_selected_id", None)
+                st.rerun()
 
         req = _load_json(art_dir / "requirements.json") or {}
         agent_def = _load_json(art_dir / "agent_definition.json") or {}
@@ -992,20 +1146,23 @@ elif page == "Chat":
                 first_q = typed_q.strip() if (submitted and typed_q.strip()) else clicked
                 if first_q:
                     cfg = _active_config()
-                    runner = _get_runner(
-                        str(active_build["agent_path"]),
-                        cfg.provider,
-                        cfg.base_url,
-                        cfg.api_key,
-                        cfg.model,
-                        cfg.effective_judge_model(),
-                    )
-                    with st.spinner("Thinking..."):
-                        res = runner.ask(first_q, history=[])
-                    meta = f"Sources: {', '.join(res.retrieved_sources) or 'none'} · Tools: {', '.join(res.tools_called) or 'none'} · {res.latency_ms:.0f} ms"
-                    hist.append({"role": "user", "content": first_q})
-                    hist.append({"role": "assistant", "content": res.answer, "meta": meta})
-                    st.rerun()
+                    if not cfg.api_key and cfg.provider != "ollama":
+                        st.error("API key is protected/missing. Unlock with PIN or enter your own API key in **Settings**.")
+                    else:
+                        runner = _get_runner(
+                            str(active_build["agent_path"]),
+                            cfg.provider,
+                            cfg.base_url,
+                            cfg.api_key,
+                            cfg.model,
+                            cfg.effective_judge_model(),
+                        )
+                        with st.spinner("Thinking..."):
+                            res = runner.ask(first_q, history=[])
+                        meta = f"Sources: {', '.join(res.retrieved_sources) or 'none'} · Tools: {', '.join(res.tools_called) or 'none'} · {res.latency_ms:.0f} ms"
+                        hist.append({"role": "user", "content": first_q})
+                        hist.append({"role": "assistant", "content": res.answer, "meta": meta})
+                        st.rerun()
         else:
             # Active conversation view + centered bottom chat bar
             _, chat_col, _ = st.columns([0.6, 3.2, 0.6])
@@ -1021,25 +1178,28 @@ elif page == "Chat":
 
                 follow_q = st.chat_input(f"Message {ad.name}...")
                 if follow_q:
-                    with st.chat_message("user"):
-                        st.markdown(follow_q)
-                    hist.append({"role": "user", "content": follow_q})
                     cfg = _active_config()
-                    with st.chat_message("assistant"):
-                        with st.spinner("Retrieving & answering..."):
-                            runner = _get_runner(
-                                str(active_build["agent_path"]),
-                                cfg.provider,
-                                cfg.base_url,
-                                cfg.api_key,
-                                cfg.model,
-                                cfg.effective_judge_model(),
-                            )
-                            res = runner.ask(follow_q, history=hist[:-1])
-                        st.markdown(res.answer)
-                        meta = f"Sources: {', '.join(res.retrieved_sources) or 'none'} · Tools: {', '.join(res.tools_called) or 'none'} · {res.latency_ms:.0f} ms"
-                        st.caption(meta)
-                        hist.append({"role": "assistant", "content": res.answer, "meta": meta})
+                    if not cfg.api_key and cfg.provider != "ollama":
+                        st.error("API key is protected/missing. Unlock with PIN or enter your own API key in **Settings**.")
+                    else:
+                        with st.chat_message("user"):
+                            st.markdown(follow_q)
+                        hist.append({"role": "user", "content": follow_q})
+                        with st.chat_message("assistant"):
+                            with st.spinner("Retrieving & answering..."):
+                                runner = _get_runner(
+                                    str(active_build["agent_path"]),
+                                    cfg.provider,
+                                    cfg.base_url,
+                                    cfg.api_key,
+                                    cfg.model,
+                                    cfg.effective_judge_model(),
+                                )
+                                res = runner.ask(follow_q, history=hist[:-1])
+                            st.markdown(res.answer)
+                            meta = f"Sources: {', '.join(res.retrieved_sources) or 'none'} · Tools: {', '.join(res.tools_called) or 'none'} · {res.latency_ms:.0f} ms"
+                            st.caption(meta)
+                            hist.append({"role": "assistant", "content": res.answer, "meta": meta})
 
 
 # ==================================================================
@@ -1048,6 +1208,26 @@ elif page == "Chat":
 elif page == "Settings":
     st.title("Settings")
     st.caption("Configure LLM provider, generator model, judge LLM, API key, and execution budgets.")
+
+    access_pin = _get_access_pin()
+    if access_pin:
+        with st.container(border=True):
+            if st.session_state.get("pin_unlocked"):
+                c_ok, c_lock = st.columns([3, 1])
+                c_ok.success("Cloud API key unlocked for your private session.")
+                if c_lock.button("Lock Key", key="settings_lock_pin"):
+                    st.session_state.pin_unlocked = False
+                    st.rerun()
+            else:
+                st.info("Hosted API key is protected by an Access PIN. Unlock with PIN or enter your own API key below.")
+                p_col1, p_col2 = st.columns([3, 1])
+                pin_val = p_col1.text_input("Access PIN", type="password", key="settings_pin_val", label_visibility="collapsed", placeholder="Enter Access PIN...")
+                if p_col2.button("Unlock", key="settings_unlock_pin", type="primary", use_container_width=True):
+                    if hmac.compare_digest(pin_val.strip(), access_pin):
+                        st.session_state.pin_unlocked = True
+                        st.rerun()
+                    else:
+                        st.error("Invalid Access PIN.")
 
     s = st.session_state.settings
     provider_presets = {
@@ -1069,7 +1249,11 @@ elif page == "Settings":
         provider = c1.selectbox("LLM Provider", ["openai_compat", "ollama", "gemini"], index=["openai_compat", "ollama", "gemini"].index(s["provider"]) if s["provider"] in ("openai_compat", "ollama", "gemini") else 0)
         base_url = c2.text_input("Base URL", value=s["base_url"])
 
-        api_key = st.text_input("API Key", value=s["api_key"], type="password")
+        api_key = st.text_input(
+            "Your API Key (optional if unlocked via PIN or using Ollama)",
+            value=s["api_key"],
+            type="password",
+        )
 
         m1, m2 = st.columns(2)
         model = m1.text_input("Agent / Generator Model", value=s["model"])
@@ -1096,13 +1280,13 @@ elif page == "Settings":
             "token_budget": int(token_budget),
             "time_budget_sec": int(time_budget_sec),
         }
-        os.environ["LLM_PROVIDER"] = provider
-        os.environ["LLM_BASE_URL"] = base_url
-        os.environ["LLM_API_KEY"] = api_key
-        os.environ["LLM_MODEL"] = model
-        os.environ["LLM_JUDGE_MODEL"] = judge_model
 
         if save_to_env:
+            os.environ["LLM_PROVIDER"] = provider
+            os.environ["LLM_BASE_URL"] = base_url
+            os.environ["LLM_API_KEY"] = api_key
+            os.environ["LLM_MODEL"] = model
+            os.environ["LLM_JUDGE_MODEL"] = judge_model
             env_lines = [
                 f"LLM_PROVIDER={provider}",
                 f"LLM_BASE_URL={base_url}",
@@ -1117,4 +1301,4 @@ elif page == "Settings":
             (ROOT / ".env").write_text("\n".join(env_lines) + "\n", encoding="utf-8")
             st.success("Settings updated in session and saved to `.env`.")
         else:
-            st.success("Settings updated for active session.")
+            st.success("Settings updated for your private session.")
