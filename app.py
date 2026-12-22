@@ -666,29 +666,15 @@ def _start_background_build(
 
 
 @st.cache_resource
-def _load_agent_assets(agent_path_str: str) -> tuple[AgentDefinition, list[Any], str]:
-    """Cache only parsed agent definition and documents (never LLMClient budget timers or API keys)."""
-    base = AgentRunner.from_file(agent_path_str, llm=LLMClient(ForgeConfig(provider="ollama")))
-    return base.agent_def, base.docs, base.docs_dir
-
-
 def _get_runner(agent_path_str: str, provider: str, base_url: str, api_key: str, model: str, judge_model: str) -> AgentRunner:
-    agent_def, docs, docs_dir = _load_agent_assets(agent_path_str)
     cfg = ForgeConfig(
         provider=provider,
         base_url=base_url,
         api_key=api_key,
         model=model,
         judge_model=judge_model,
-        token_budget=0,
-        time_budget_sec=0,
     )
-    return AgentRunner(
-        agent_def=agent_def,
-        llm=LLMClient(cfg),
-        docs=docs,
-        docs_dir_override=docs_dir,
-    )
+    return AgentRunner.from_file(agent_path_str, llm=LLMClient(cfg))
 
 
 # ------------------------------------------------------------------
@@ -1245,15 +1231,12 @@ elif page == "Chat":
                             cfg.model,
                             cfg.effective_judge_model(),
                         )
-                        try:
-                            with st.spinner("Thinking..."):
-                                res = runner.ask(first_q, history=[])
-                            meta = f"Sources: {', '.join(res.retrieved_sources) or 'none'} · Tools: {', '.join(res.tools_called) or 'none'} · {res.latency_ms:.0f} ms"
-                            hist.append({"role": "user", "content": first_q})
-                            hist.append({"role": "assistant", "content": res.answer, "meta": meta})
-                            st.rerun()
-                        except Exception as exc:
-                            st.error(f"Chat request failed: {exc}")
+                        with st.spinner("Thinking..."):
+                            res = runner.ask(first_q, history=[])
+                        meta = f"Sources: {', '.join(res.retrieved_sources) or 'none'} · Tools: {', '.join(res.tools_called) or 'none'} · {res.latency_ms:.0f} ms"
+                        hist.append({"role": "user", "content": first_q})
+                        hist.append({"role": "assistant", "content": res.answer, "meta": meta})
+                        st.rerun()
         else:
             # Active conversation view + centered bottom chat bar
             _, chat_col, _ = st.columns([0.6, 3.2, 0.6])
@@ -1277,23 +1260,20 @@ elif page == "Chat":
                             st.markdown(follow_q)
                         hist.append({"role": "user", "content": follow_q})
                         with st.chat_message("assistant"):
-                            try:
-                                with st.spinner("Retrieving & answering..."):
-                                    runner = _get_runner(
-                                        str(active_build["agent_path"]),
-                                        cfg.provider,
-                                        cfg.base_url,
-                                        cfg.api_key,
-                                        cfg.model,
-                                        cfg.effective_judge_model(),
-                                    )
-                                    res = runner.ask(follow_q, history=hist[:-1])
-                                st.markdown(res.answer)
-                                meta = f"Sources: {', '.join(res.retrieved_sources) or 'none'} · Tools: {', '.join(res.tools_called) or 'none'} · {res.latency_ms:.0f} ms"
-                                st.caption(meta)
-                                hist.append({"role": "assistant", "content": res.answer, "meta": meta})
-                            except Exception as exc:
-                                st.error(f"Chat request failed: {exc}")
+                            with st.spinner("Retrieving & answering..."):
+                                runner = _get_runner(
+                                    str(active_build["agent_path"]),
+                                    cfg.provider,
+                                    cfg.base_url,
+                                    cfg.api_key,
+                                    cfg.model,
+                                    cfg.effective_judge_model(),
+                                )
+                                res = runner.ask(follow_q, history=hist[:-1])
+                            st.markdown(res.answer)
+                            meta = f"Sources: {', '.join(res.retrieved_sources) or 'none'} · Tools: {', '.join(res.tools_called) or 'none'} · {res.latency_ms:.0f} ms"
+                            st.caption(meta)
+                            hist.append({"role": "assistant", "content": res.answer, "meta": meta})
 
 
 # ==================================================================
