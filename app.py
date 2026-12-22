@@ -37,11 +37,23 @@ st.set_page_config(
 ROOT = Path(__file__).resolve().parent
 
 
+def _has_secrets_available() -> bool:
+    """Check if Streamlit secrets exist without triggering Streamlit's missing-secrets UI banner."""
+    if getattr(st.secrets, "_secrets", None):
+        return True
+    candidates = [ROOT / ".streamlit" / "secrets.toml", Path.home() / ".streamlit" / "secrets.toml"]
+    try:
+        from streamlit import config as st_config
+
+        for p in st_config.get_option("secrets.files") or []:
+            candidates.append(Path(str(p)))
+    except Exception:
+        pass
+    return any(p.exists() for p in candidates) or Path("/mount/src").exists()
+
+
 def _read_secret_or_env(key: str, default: str = "") -> str:
-    local_secrets = ROOT / ".streamlit" / "secrets.toml"
-    home_secrets = Path.home() / ".streamlit" / "secrets.toml"
-    allow_st_secrets = (not os.environ.get("LLM_API_KEY")) or local_secrets.exists() or home_secrets.exists()
-    if allow_st_secrets:
+    if _has_secrets_available():
         try:
             if key in st.secrets:
                 return str(st.secrets[key])
@@ -213,13 +225,16 @@ st.markdown(
         width: 18px;
         height: 18px;
         flex-shrink: 0;
-        background-color: currentColor;
-        -webkit-mask-size: contain;
-        mask-size: contain;
-        -webkit-mask-repeat: no-repeat;
-        mask-repeat: no-repeat;
-        -webkit-mask-position: center;
-        mask-position: center;
+        background-color: transparent;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+        opacity: 0.78;
+        transition: opacity 0.15s ease;
+    }
+    [data-testid="stSidebar"] .stButton > button:hover::before,
+    [data-testid="stSidebar"] .stButton > button[kind="primary"]::before {
+        opacity: 1;
     }
     [data-testid="stSidebar"] .stButton > button:hover {
         background: rgba(255, 255, 255, 0.72) !important;
@@ -663,20 +678,24 @@ def _svg_data_uri(svg: str) -> str:
 
 
 ICON_SVGS = {
-    "Home": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><path d="M12 3.1 2.4 11.4a1 1 0 0 0 .65 1.76H5v6.84A1 1 0 0 0 6 21h3.8a.7.7 0 0 0 .7-.7v-4.8h3v4.8a.7.7 0 0 0 .7.7H18a1 1 0 0 0 1-1v-6.84h1.95a1 1 0 0 0 .65-1.76L12 3.1z"/></svg>',
-    "Dashboard": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="5.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="10" rx="1.5"/><rect x="3" y="11" width="7.5" height="10" rx="1.5"/><rect x="13.5" y="15.5" width="7.5" height="5.5" rx="1.5"/></svg>',
-    "Build": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><path d="M12 2 8.5 4v4L12 10l3.5-2V4L12 2zm0 1.4 2.1 1.2L12 5.8 9.9 4.6 12 3.4zM6 13.5 2.5 15.5v4L6 21.5l3.5-2v-4L6 13.5zm12 0-3.5 2v4l3.5 2 3.5-2v-4L18 13.5z"/><path d="M6.8 7.5A7.5 7.5 0 0 0 4.6 12M19.4 12a7.5 7.5 0 0 0-2.2-4.5M9.5 19.6a7.5 7.5 0 0 0 5 0" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    "Results": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v5"/><path d="M8 7.5h4M8 11.5h6M8 15.5h3"/><circle cx="17.5" cy="17.5" r="4.5"/><path d="m15.8 17.5 1.2 1.2 2.3-2.3"/></svg>',
-    "Chat": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1.5l-2.5 2.5V17H14"/><rect x="2" y="7" width="14" height="10.5" rx="2"/><path d="M5 10.5h5M5 13h8M5 15.5h7" stroke-width="1.6"/><path d="M6 17.5v3l3.2-3"/></svg>',
-    "Settings": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><path d="M7.5 2.5h1.8l.4 1.5a4.5 4.5 0 0 1 1.2.5l1.3-.8 1.3 1.3-.8 1.3c.2.4.4.8.5 1.2l1.5.4v1.8l-1.5.4a4.5 4.5 0 0 1-.5 1.2l.8 1.3-1.3 1.3-1.3-.8a4.5 4.5 0 0 1-1.2.5l-.4 1.5H7.5l-.4-1.5a4.5 4.5 0 0 1-1.2-.5l-1.3.8-1.3-1.3.8-1.3a4.5 4.5 0 0 1-.5-1.2l-1.5-.4V7.9l1.5-.4c.1-.4.3-.8.5-1.2l-.8-1.3L4.6 3.7l1.3.8c.4-.2.8-.4 1.2-.5l.4-1.5zm.9 4.3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM15.2 10.5h1.9l.4 1.6c.4.1.9.3 1.3.6l1.4-.9 1.3 1.3-.9 1.4c.3.4.5.8.6 1.3l1.6.4v1.9l-1.6.4c-.1.4-.3.9-.6 1.3l.9 1.4-1.3 1.3-1.4-.9c-.4.3-.8.5-1.3.6l-.4 1.6h-1.9l-.4-1.6a4.8 4.8 0 0 1-1.3-.6l-1.4.9-1.3-1.3.9-1.4a4.8 4.8 0 0 1-.6-1.3l-1.6-.4v-1.9l1.6-.4c.1-.4.3-.9.6-1.3l-.9-1.4 1.3-1.3 1.4.9c.4-.3.8-.5 1.3-.6l.4-1.6zm.95 4.5a2.15 2.15 0 1 0 0 4.3 2.15 2.15 0 0 0 0-4.3z"/></svg>',
+    "Home": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#1F2937"><path d="M12 3.1 2.4 11.4a1 1 0 0 0 .65 1.76H5v6.84A1 1 0 0 0 6 21h3.8a.7.7 0 0 0 .7-.7v-4.8h3v4.8a.7.7 0 0 0 .7.7H18a1 1 0 0 0 1-1v-6.84h1.95a1 1 0 0 0 .65-1.76L12 3.1z"/></svg>',
+    "Dashboard": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#1F2937" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="5.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="10" rx="1.5"/><rect x="3" y="11" width="7.5" height="10" rx="1.5"/><rect x="13.5" y="15.5" width="7.5" height="5.5" rx="1.5"/></svg>',
+    "Build": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#1F2937"><path d="M12 2 8.5 4v4L12 10l3.5-2V4L12 2zm0 1.4 2.1 1.2L12 5.8 9.9 4.6 12 3.4zM6 13.5 2.5 15.5v4L6 21.5l3.5-2v-4L6 13.5zm12 0-3.5 2v4l3.5 2 3.5-2v-4L18 13.5z"/><path d="M6.8 7.5A7.5 7.5 0 0 0 4.6 12M19.4 12a7.5 7.5 0 0 0-2.2-4.5M9.5 19.6a7.5 7.5 0 0 0 5 0" fill="none" stroke="#1F2937" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    "Results": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#1F2937" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v5"/><path d="M8 7.5h4M8 11.5h6M8 15.5h3"/><circle cx="17.5" cy="17.5" r="4.5"/><path d="m15.8 17.5 1.2 1.2 2.3-2.3"/></svg>',
+    "Chat": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#1F2937" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1.5l-2.5 2.5V17H14"/><rect x="2" y="7" width="14" height="10.5" rx="2"/><path d="M5 10.5h5M5 13h8M5 15.5h7" stroke-width="1.6"/><path d="M6 17.5v3l3.2-3"/></svg>',
+    "Settings": '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#1F2937"><path d="M7.5 2.5h1.8l.4 1.5a4.5 4.5 0 0 1 1.2.5l1.3-.8 1.3 1.3-.8 1.3c.2.4.4.8.5 1.2l1.5.4v1.8l-1.5.4a4.5 4.5 0 0 1-.5 1.2l.8 1.3-1.3 1.3-1.3-.8a4.5 4.5 0 0 1-1.2.5l-.4 1.5H7.5l-.4-1.5a4.5 4.5 0 0 1-1.2-.5l-1.3.8-1.3-1.3.8-1.3a4.5 4.5 0 0 1-.5-1.2l-1.5-.4V7.9l1.5-.4c.1-.4.3-.8.5-1.2l-.8-1.3L4.6 3.7l1.3.8c.4-.2.8-.4 1.2-.5l.4-1.5zm.9 4.3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM15.2 10.5h1.9l.4 1.6c.4.1.9.3 1.3.6l1.4-.9 1.3 1.3-.9 1.4c.3.4.5.8.6 1.3l1.6.4v1.9l-1.6.4c-.1.4-.3.9-.6 1.3l.9 1.4-1.3 1.3-1.4-.9c-.4.3-.8.5-1.3.6l-.4 1.6h-1.9l-.4-1.6a4.8 4.8 0 0 1-1.3-.6l-1.4.9-1.3-1.3.9-1.4a4.8 4.8 0 0 1-.6-1.3l-1.6-.4v-1.9l1.6-.4c.1-.4.3-.9.6-1.3l-.9-1.4 1.3-1.3 1.4.9c.4-.3.8-.5 1.3-.6l.4-1.6zm.95 4.5a2.15 2.15 0 1 0 0 4.3 2.15 2.15 0 0 0 0-4.3z"/></svg>',
 }
 
 icon_css_rules = [
     f'[data-testid="stSidebar"] .st-key-nav_{name} button::before '
-    f'{{ -webkit-mask-image: url("{_svg_data_uri(svg)}"); mask-image: url("{_svg_data_uri(svg)}"); }}'
+    f'{{ background-image: url("{_svg_data_uri(svg)}"); }}'
     for name, svg in ICON_SVGS.items()
 ]
-st.markdown("<style>\n" + "\n".join(icon_css_rules) + "\n</style>", unsafe_allow_html=True)
+_icon_style_html = "<style>\n" + "\n".join(icon_css_rules) + "\n</style>"
+if hasattr(st, "html"):
+    st.html(_icon_style_html)
+else:
+    st.markdown(_icon_style_html, unsafe_allow_html=True)
 
 NAV_ITEMS = ["Home", "Dashboard", "Build", "Results", "Chat", "Settings"]
 
