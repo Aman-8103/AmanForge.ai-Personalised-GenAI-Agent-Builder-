@@ -170,7 +170,8 @@ class LLMClient:
         provider = self.config.provider.lower()
 
         last_err: Exception | None = None
-        for attempt in range(self.config.max_retries):
+        max_attempts = max(self.config.max_retries, 8)
+        for attempt in range(max_attempts):
             t0 = time.perf_counter()
             try:
                 if provider == "openai_compat":
@@ -189,23 +190,29 @@ class LLMClient:
             except requests.HTTPError as exc:
                 last_err = exc
                 status = exc.response.status_code if exc.response is not None else 0
-                body = exc.response.text[:400] if exc.response is not None else ""
+                full_body = exc.response.text if exc.response is not None else ""
+                body = full_body[:400]
                 # Retry on 429 / 5xx; also retry without json_mode or tools if 400 rejects response_format
                 if status == 400 and json_mode:
                     json_mode = False
                     continue
-                if status in (429, 500, 502, 503, 504) and attempt < self.config.max_retries - 1:
+                is_daily_exhausted = status == 429 and ("PerDay" in full_body or "per_day" in full_body)
+                if status in (429, 500, 502, 503, 504) and not is_daily_exhausted and attempt < max_attempts - 1:
                     wait_s = min(65.0, 2.0 * (2 ** attempt))
                     if exc.response is not None:
                         ra = exc.response.headers.get("retry-after")
                         if ra:
                             try:
-                                wait_s = max(wait_s, min(65.0, float(ra) + 0.5))
+                                wait_s = max(wait_s, min(70.0, float(ra) + 1.0))
                             except ValueError:
                                 pass
-                        m_wait = re.search(r"(?:try again|retry)\s+in\s+(\d+(?:\.\d+)?)s", body, re.IGNORECASE)
+                        m_wait = re.search(
+                            r'(?:(?:try again|retry)\s+in|"retryDelay"\s*:\s*")\s*(\d+(?:\.\d+)?)s',
+                            full_body,
+                            re.IGNORECASE,
+                        )
                         if m_wait:
-                            wait_s = max(wait_s, min(65.0, float(m_wait.group(1)) + 0.5))
+                            wait_s = max(wait_s, min(70.0, float(m_wait.group(1)) + 1.5))
                     time.sleep(wait_s)
                     continue
                 raise RuntimeError(f"LLM HTTP {status} error: {body}") from exc

@@ -154,3 +154,45 @@ def test_gemini_multiturn_function_response_uses_user_role_and_preserves_signatu
     assert len(captured_payloads) == 2
     assert all("functionCall" not in p for turn in captured_payloads[0]["contents"] for p in turn["parts"])
     assert "[Calling tools:" not in json.dumps(captured_payloads[0]["contents"])
+
+
+def test_gemini_429_parses_full_body_retry_delay_beyond_400_chars(monkeypatch) -> None:
+    import requests
+    from forgeai.config import ForgeConfig
+    from forgeai.llm.client import LLMClient
+
+    cfg = ForgeConfig(provider="gemini", api_key="test-key", model="gemini-3.5-flash-lite")
+    client = LLMClient(cfg)
+    slept: list[float] = []
+    monkeypatch.setattr("forgeai.llm.client.time.sleep", lambda s: slept.append(s))
+
+    long_prefix = "x" * 450
+    err_body = f'{{"error":{{"code":429,"message":"{long_prefix} Please retry in 42.5s.","details":[{{"retryDelay":"42s"}}]}}'
+
+    class _Resp429:
+        status_code = 429
+        text = err_body
+        headers: dict = {}
+
+        def raise_for_status(self) -> None:
+            raise requests.HTTPError("429 Too Many Requests", response=self)
+
+    class _RespOK:
+        status_code = 200
+        text = "{}"
+        headers: dict = {}
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict:
+            return {
+                "candidates": [{"content": {"role": "model", "parts": [{"text": "Recovered!"}]}}],
+                "usageMetadata": {"promptTokenCount": 5, "candidatesTokenCount": 2, "totalTokenCount": 7},
+            }
+
+    calls = iter([_Resp429(), _RespOK()])
+    client.session.post = lambda *a, **kw: next(calls)  # type: ignore[method-assign]
+    out = client.chat([{"role": "user", "content": "hi"}])
+    assert out.content == "Recovered!"
+    assert slept and slept[0] >= 44.0
