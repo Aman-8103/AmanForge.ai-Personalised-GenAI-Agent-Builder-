@@ -66,16 +66,24 @@ def _get_access_pin() -> str:
     return _read_secret_or_env("APP_ACCESS_PIN", "").strip()
 
 
+def _is_cloud_isolated() -> bool:
+    """Isolate runs per visitor when hosted on Streamlit Cloud or protected by APP_ACCESS_PIN."""
+    return bool(_get_access_pin()) or Path("/mount/src").exists()
+
+
 def _sync_secrets_and_session() -> None:
     """Populate per-session defaults cleanly without leaking global secrets across visitors."""
     if "user_session_id" not in st.session_state:
-        q_sid = str(st.query_params.get("sid", "")).strip()
-        if re.fullmatch(r"[a-zA-Z0-9_-]{6,32}", q_sid):
-            st.session_state.user_session_id = q_sid
+        if _is_cloud_isolated():
+            q_sid = str(st.query_params.get("sid", "")).strip()
+            if re.fullmatch(r"[a-zA-Z0-9_-]{6,32}", q_sid):
+                st.session_state.user_session_id = q_sid
+            else:
+                new_sid = uuid.uuid4().hex[:10]
+                st.session_state.user_session_id = new_sid
+                st.query_params["sid"] = new_sid
         else:
-            new_sid = uuid.uuid4().hex[:10]
-            st.session_state.user_session_id = new_sid
-            st.query_params["sid"] = new_sid
+            st.session_state.user_session_id = "local"
     if "pin_unlocked" not in st.session_state:
         st.session_state.pin_unlocked = False
 
@@ -477,9 +485,9 @@ def _discover_builds(session_id: str) -> list[dict[str, Any]]:
             if (art / "agent_definition.json").exists():
                 candidate_dirs.append((d.name.replace("_", " ").title(), art, True))
 
-    session_runs = ROOT / "runs" / session_id
-    if session_runs.exists():
-        for p in sorted(session_runs.rglob("agent_definition.json")):
+    runs_root = (ROOT / "runs" / session_id) if _is_cloud_isolated() else (ROOT / "runs")
+    if runs_root.exists():
+        for p in sorted(runs_root.rglob("agent_definition.json")):
             candidate_dirs.append((p.parent.name.replace("_", " ").title(), p.parent, False))
 
     for label, art_dir, is_demo in candidate_dirs:
